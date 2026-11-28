@@ -158,7 +158,7 @@
           <span id="pendingMemberPill" class="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300">0</span>
         </button>
         <button id="navTab_admin" onclick="switchMainView('admin')" class="hidden px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0 cursor-pointer">
-          ⚙️ Menu, QR & SMS
+          ⚙️ Menu & QR
         </button>
       </nav>
     </div>
@@ -302,18 +302,18 @@
       <div id="memberRegisterWrapper"></div>
 
       <!-- Bảng Ưu Đãi & 6 Thứ Hạng Thành Viên -->
-      <div id="memberTierBenefitsBoard" class="bg-white/95 dark:bg-slate-900 rounded-3xl border border-emerald-100 dark:border-slate-800 p-4 sm:p-5 shadow-xs space-y-3.5"></div>
+      <div id="memberTierBenefitsBoard" class="bg-white/95 dark:bg-slate-900 rounded-3xl border border-emerald-100 dark:border-emerald-800 p-4 sm:p-5 shadow-xs space-y-3.5"></div>
     </section>
 
     <!-- =================================================================== -->
-    <!-- VIEW 4 (CHỈ ADMIN & NV): QUẢN LÝ ĐƠN HÀNG CỦA QUÁN & CỘNG ĐIỂM      -->
+    <!-- VIEW 4 (ADMIN & NV): QUẢN LÝ ĐƠN HÀNG (DOANH THU CHỈ ADMIN THẤY)    -->
     <!-- =================================================================== -->
     <section id="view_orders" class="hidden space-y-4 animate-tabEnter">
-      <!-- BẢNG THỐNG KÊ DOANH THU NGÀY / TUẦN / THÁNG -->
-      <div class="bg-white dark:bg-slate-900 rounded-3xl border border-emerald-200/80 dark:border-slate-800 p-4 sm:p-5 shadow-xs space-y-4">
+      <!-- BẢNG THỐNG KÊ DOANH THU NGÀY / TUẦN / THÁNG (CHỈ HIỂN THỊ KHI ADMIN ĐĂNG NHẬP) -->
+      <div id="adminOnlyRevenueSection" class="hidden bg-white dark:bg-slate-900 rounded-3xl border border-emerald-200/80 dark:border-slate-800 p-4 sm:p-5 shadow-xs space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div>
-            <span class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[10px] font-extrabold uppercase mb-1">Báo cáo tài chính quán</span>
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[10px] font-extrabold uppercase mb-1">🔒 Dành riêng cho Admin</span>
             <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">📊 Doanh Thu Ngày • Tuần • Tháng</h2>
             <p class="text-xs text-slate-500 dark:text-slate-400">Tự động tổng hợp từ các đơn đã giao thành công (tách riêng tiền mặt COD & chuyển khoản QR).</p>
           </div>
@@ -348,15 +348,32 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">🛵 Đơn Hàng Khách Đặt Tại Quán</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Bấm <strong>"Giao thành công"</strong> để cộng điểm & ghi nhận doanh thu, hoặc <strong>"Hủy đơn"</strong> kèm lý do của quán.</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Bấm <strong>"Giao thành công"</strong> để hoàn tất đơn & cộng điểm thẻ thành viên, hoặc <strong>"Hủy đơn"</strong> kèm lý do của quán.</p>
           </div>
-          <select id="orderStatusFilter" onchange="renderOrdersAdminView()" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200">
-            <option value="all">Tất cả đơn</option>
-            <option value="pending">Chờ giao</option>
-            <option value="completed">Đã giao xong</option>
-            <option value="cancelled_customer">Khách đã hủy</option>
-            <option value="cancelled_shop">Shop đã hủy</option>
-          </select>
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Chỉ Admin mới thấy nút dọn dẹp lịch sử đơn đã hủy / đã giao -->
+            <div id="adminOrderHistoryActions" class="hidden flex items-center gap-1.5">
+              <button
+                type="button"
+                onclick="openAdminClearHistoryModal('cancelled')"
+                class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/70 text-rose-600 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-xs font-extrabold transition cursor-pointer">
+                🗑️ Xóa đơn hủy
+              </button>
+              <button
+                type="button"
+                onclick="openAdminClearHistoryModal('all_history')"
+                class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-red-50 dark:bg-slate-800 dark:hover:bg-red-950/60 text-slate-700 hover:text-red-600 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-extrabold transition cursor-pointer">
+                🧹 Dọn toàn bộ lịch sử
+              </button>
+            </div>
+            <select id="orderStatusFilter" onchange="renderOrdersAdminView()" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200">
+              <option value="all">Tất cả đơn</option>
+              <option value="pending">Chờ giao</option>
+              <option value="completed">Đã giao xong</option>
+              <option value="cancelled_customer">Khách đã hủy</option>
+              <option value="cancelled_shop">Shop đã hủy</option>
+            </select>
+          </div>
         </div>
 
         <div id="ordersAdminContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
@@ -379,6 +396,42 @@
         </div>
 
         <div id="adminStaffAccountsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+
+        <!-- Bảng tổng hợp giờ làm Ngày • Tuần • Tháng của Nhân viên -->
+        <div class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h4 class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">⏱️ Thống Kê Tổng Giờ Làm Đã Duyệt (Ngày • Tuần • Tháng)</h4>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Chỉ tính tổng giờ từ các ca làm việc <strong>đã được Admin duyệt công</strong> (chống gian lận treo máy).</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="staffHoursDatePicker" type="date" onchange="renderAdminStaffWorkHoursSummary()" title="Chọn ngày xem giờ làm ngày & tuần" class="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200" />
+              <input id="staffHoursMonthPicker" type="month" onchange="renderAdminStaffWorkHoursSummary()" title="Chọn tháng xem giờ làm tháng" class="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200" />
+            </div>
+          </div>
+          <div id="adminStaffWorkHoursSummary" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+        </div>
+
+        <!-- Bảng Chống Gian Lận & Duyệt Ca Làm Việc Chờ Admin Xác Nhận -->
+        <div class="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[10px] font-extrabold uppercase">🛡️ Chống gian lận chấm công</span>
+                <span id="pendingStaffShiftsBadge" class="px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 text-[10px] font-extrabold">0 ca chờ duyệt</span>
+              </div>
+              <h4 class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white mt-1">📋 Nhật Ký Ca Làm Việc & Duyệt Công Nhân Viên</h4>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Sau khi nhân viên đăng xuất, ca làm được ghi nhận kèm <strong>số đơn thực tế đã xử lý</strong> và cảnh báo bất thường để Admin duyệt hoặc điều chỉnh.</p>
+            </div>
+            <select id="staffShiftStatusFilter" onchange="renderAdminStaffShiftApprovalList()" class="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200">
+              <option value="pending">⏳ Chờ duyệt công</option>
+              <option value="all">Tất cả nhật ký ca</option>
+              <option value="approved">✅ Đã duyệt công</option>
+              <option value="rejected">❌ Đã từ chối</option>
+            </select>
+          </div>
+          <div id="adminStaffShiftApprovalList" class="space-y-2.5"></div>
+        </div>
       </div>
 
       <!-- 1. Danh sách Tài khoản Khách Hàng & Thời gian Offline -->
@@ -387,7 +440,7 @@
           <div>
             <span class="inline-block px-2 py-0.5 rounded-md bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300 text-[10px] font-extrabold uppercase mb-1">Quản lý khách hàng</span>
             <h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">👥 Danh Sách Tài Khoản Khách Đặt Nước</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Theo dõi thời gian khách offline tính từ lần đặt đơn gần nhất và quyền xóa tài khoản.</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Mỗi SĐT chỉ được tạo duy nhất 1 tài khoản. Theo dõi thời gian khách offline và quyền xóa tài khoản.</p>
           </div>
           <span id="adminCustomerAccCount" class="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-extrabold text-slate-700 dark:text-slate-300">0 TK</span>
         </div>
@@ -460,7 +513,7 @@
         <div>
           <span class="inline-block px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[10px] font-extrabold uppercase mb-1">Chế độ chỉnh sửa hạng thẻ</span>
           <h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">👑 Thiết Lập Ưu Đãi Từng Thứ Hạng Thành Viên</h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400">Admin tự thêm hoặc xóa các quyền lợi ưu đãi cho từng hạng (Đồng, Bạc, Vàng, Bạch Kim, Kim Cương, Legend).</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Admin tự thêm, bấm <strong>Sửa</strong> để chỉnh nhanh nội dung tại chỗ hoặc xóa quyền lợi ưu đãi cho từng hạng (Đồng, Bạc, Vàng, Bạch Kim, Kim Cương, Legend).</p>
         </div>
 
         <form onsubmit="handleAddTierPerk(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 bg-slate-50 dark:bg-slate-800/70 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700">
@@ -491,7 +544,7 @@
     </section>
 
     <!-- =================================================================== -->
-    <!-- VIEW 6 (CHỈ ADMIN): QUẢN LÝ MENU, ẢNH THỰC TẾ, TOPPING, QR & SMS    -->
+    <!-- VIEW 6 (CHỈ ADMIN): QUẢN LÝ MENU, ẢNH THỰC TẾ, TOPPING & QR         -->
     <!-- =================================================================== -->
     <section id="view_admin" class="hidden space-y-5 animate-tabEnter">
       <!-- 1. Thông tin quán & Mã QR -->
@@ -529,33 +582,7 @@
         <div id="adminQrPreviewBox" class="w-36 h-36 rounded-2xl bg-white border border-slate-200 p-2 flex items-center justify-center shrink-0 mx-auto lg:mx-0"></div>
       </div>
 
-      <!-- 2. Cấu hình cổng gửi OTP SMS về SIM (Firebase Phone Auth) -->
-      <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-3">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">📲 Cấu Hình Gửi OTP SMS Về SIM (Firebase Phone Auth)</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Dán đối tượng JSON <code class="px-1 py-0.5 rounded bg-slate-100 dark:bg-slate-800">firebaseConfig</code> của dự án Firebase (đã bật Sign-in method: Phone) để gửi tin nhắn SMS thật về SIM khách hàng.</p>
-          </div>
-          <span id="smsGatewayStatusBadge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0">Chưa cấu hình SMS</span>
-        </div>
-        <form onsubmit="handleSaveFirebaseSmsConfig(event)" class="space-y-2.5">
-          <textarea
-            id="adminFirebaseConfigInput"
-            rows="3"
-            placeholder='{"apiKey":"AIza...","authDomain":"your-app.firebaseapp.com","projectId":"your-app","appId":"1:123:web:abc"}'
-            class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono text-slate-900 dark:text-white"></textarea>
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">
-              💾 Lưu cấu hình SMS SIM
-            </button>
-            <button type="button" onclick="clearFirebaseSmsConfig()" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold cursor-pointer">
-              Xóa cấu hình
-            </button>
-          </div>
-        </form>
-      </div>
-
-      <!-- 3. Quản lý Menu Đồ Uống & Ảnh Thực Tế -->
+      <!-- 2. Quản lý Menu Đồ Uống & Ảnh Thực Tế -->
       <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-4">
         <div class="flex items-center justify-between gap-2">
           <div>
@@ -618,7 +645,7 @@
         </div>
       </div>
 
-      <!-- 4. Quản lý Topping -->
+      <!-- 3. Quản lý Topping -->
       <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 space-y-3.5">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <h3 class="text-base font-extrabold text-slate-900 dark:text-white">🫧 Quản Lý Topping</h3>
@@ -759,7 +786,7 @@
         </div>
       </form>
 
-      <!-- Bước 2B: Đăng ký tài khoản mới (Tên + SĐT 0xxxxxxxxx + OTP SMS SIM) -->
+      <!-- Bước 2B: Đăng ký tài khoản mới (Tên + SĐT 0xxxxxxxxx + OTP ngẫu nhiên trên màn hình) -->
       <form id="authStep_register" onsubmit="handleCustomerRegisterSubmit(event)" class="hidden p-5 space-y-3.5">
         <div>
           <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Tên hiển thị *</label>
@@ -780,29 +807,41 @@
             <button
               id="sendRegOtpBtn"
               type="button"
-              onclick="sendSmsOtpForRegistration()"
-              class="px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-extrabold text-xs shrink-0 transition cursor-pointer">
-              📲 Gửi OTP
+              onclick="generateRandomOtpForRegistration()"
+              class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shrink-0 transition cursor-pointer">
+              🔐 Cấp mã OTP
             </button>
           </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Mỗi số điện thoại chỉ được đăng ký 1 tài khoản duy nhất trên hệ thống.</p>
         </div>
 
-        <!-- Vùng reCAPTCHA chống spam -->
-        <div id="recaptcha-container" class="flex justify-center overflow-x-auto"></div>
-
-        <!-- Nhập mã OTP SMS nhận trên SIM -->
-        <div id="regOtpVerificationBox" class="hidden p-3.5 rounded-2xl bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 space-y-2">
-          <div class="flex items-center justify-between text-[11px]">
-            <span class="font-bold text-blue-900 dark:text-blue-200">Nhập mã OTP 6 số gửi về SIM:</span>
-            <span id="regOtpCountdownText" class="font-mono font-extrabold text-blue-700 dark:text-blue-300">120s</span>
+        <!-- Khung hiển thị mã OTP ngẫu nhiên được hệ thống cấp & ô nhập xác nhận -->
+        <div id="regOtpVerificationBox" class="hidden p-3.5 rounded-2xl bg-emerald-50/90 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold text-emerald-900 dark:text-emerald-200">Mã OTP hệ thống cấp cho bạn:</span>
+            <span id="regOtpCountdownText" class="font-mono text-[11px] font-extrabold text-emerald-700 dark:text-emerald-300">120s</span>
           </div>
-          <input
-            id="regOtpCodeInput"
-            type="text"
-            inputmode="numeric"
-            maxlength="6"
-            placeholder="••••••"
-            class="w-full px-3.5 py-2.5 rounded-xl border border-blue-300 dark:border-blue-700 bg-white dark:bg-slate-900 text-center text-base font-mono font-black tracking-[0.35em] text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500" />
+
+          <div class="flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-700">
+            <span id="regGeneratedOtpDisplay" class="font-mono text-xl font-black tracking-[0.28em] text-emerald-700 dark:text-emerald-300 select-all">------</span>
+            <button
+              type="button"
+              onclick="generateRandomOtpForRegistration()"
+              class="px-2.5 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 dark:bg-emerald-900/70 text-emerald-800 dark:text-emerald-200 text-[11px] font-extrabold cursor-pointer">
+              ↻ Đổi mã khác
+            </button>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Nhập lại mã OTP 6 số ở trên để lưu tài khoản *</label>
+            <input
+              id="regOtpCodeInput"
+              type="text"
+              inputmode="numeric"
+              maxlength="6"
+              placeholder="••••••"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-slate-900 text-center text-base font-mono font-black tracking-[0.35em] text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500" />
+          </div>
         </div>
 
         <div class="flex items-center gap-2 pt-1">
@@ -810,7 +849,7 @@
             ← Quay lại
           </button>
           <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm shadow-sm cursor-pointer">
-            Xác minh & Hoàn tất đăng ký
+            Xác nhận & Lưu tài khoản
           </button>
         </div>
       </form>
@@ -1143,144 +1182,45 @@
     </div>
   </div>
 
+  <!-- ===================================================================== -->
+  <!-- 10C. MODAL XÁC NHẬN XÓA LỊCH SỬ ĐƠN HÀNG (CHỈ ADMIN)                 -->
+  <!-- ===================================================================== -->
+  <div id="adminDeleteHistoryModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeAdminDeleteHistoryModal()">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden animate-slideUp" onclick="event.stopPropagation()">
+      <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <div>
+          <span class="inline-block px-2 py-0.5 rounded-full bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300 text-[10px] font-extrabold uppercase">🔒 Quyền Quản Trị Viên</span>
+          <h3 id="adminDeleteHistoryTitle" class="text-base font-extrabold text-slate-900 dark:text-white mt-0.5">Xóa Lịch Sử Đơn Hàng</h3>
+        </div>
+        <button type="button" onclick="closeAdminDeleteHistoryModal()" class="p-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-5 space-y-4 pb-safe">
+        <p id="adminDeleteHistoryDesc" class="text-xs text-slate-600 dark:text-slate-300 bg-red-50/70 dark:bg-red-950/40 p-3.5 rounded-2xl border border-red-200/80 dark:border-red-900/60 leading-relaxed"></p>
+
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeAdminDeleteHistoryModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer">
+            Hủy bỏ
+          </button>
+          <button type="button" onclick="confirmAdminDeleteHistory()" class="flex-1 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold shadow-sm cursor-pointer">
+            🗑️ Xác nhận xóa vĩnh viễn
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast thông báo -->
   <div id="toastContainer" class="fixed top-16 right-4 z-50 space-y-2 pointer-events-none max-w-xs w-full"></div>
 
   <!-- ===================================================================== -->
-  <!-- 11. LOGIC ỨNG DỤNG ĐỒNG BỘ & FIREBASE SMS                             -->
+  <!-- 11. LOGIC ỨNG DỤNG ĐỒNG BỘ                                            -->
   <!-- ===================================================================== -->
-  <script type="module">
-    import { initializeApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, RecaptchaVerifier, signInWithPhoneNumber } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-
-    const FIREBASE_SMS_STORAGE_KEY = 'drink_ko_tea_firebase_sms_config_v1';
-
-    window.RealSimSmsOtpService = {
-      app: null,
-      auth: null,
-      recaptchaVerifier: null,
-      confirmationResult: null,
-
-      getSavedConfig: function() {
-        try {
-          const raw = localStorage.getItem(FIREBASE_SMS_STORAGE_KEY);
-          if (raw) return JSON.parse(raw);
-        } catch (e) {}
-        return null;
-      },
-
-      init: function() {
-        const cfg = this.getSavedConfig();
-        if (!cfg || !cfg.apiKey || !cfg.authDomain) {
-          this.app = null;
-          this.auth = null;
-          return false;
-        }
-        try {
-          const existing = getApps().find(function(a) { return a.name === 'DrinkKoSmsApp'; });
-          this.app = existing || initializeApp(cfg, 'DrinkKoSmsApp');
-          this.auth = getAuth(this.app);
-          this.auth.languageCode = 'vi';
-          return true;
-        } catch (err) {
-          console.error('Lỗi khởi tạo Firebase Phone Auth:', err);
-          return false;
-        }
-      },
-
-      ensureRecaptcha: async function() {
-        if (!this.auth) return null;
-        if (!this.recaptchaVerifier) {
-          const containerEl = document.getElementById('recaptcha-container');
-          if (!containerEl) return null;
-          containerEl.innerHTML = '';
-          this.recaptchaVerifier = new RecaptchaVerifier(this.auth, 'recaptcha-container', {
-            size: 'normal',
-            callback: function() {},
-            'expired-callback': function() {
-              if (typeof window.showToast === 'function') {
-                window.showToast('Mã xác thực reCAPTCHA đã hết hạn, vui lòng thử lại.', 'warning');
-              }
-            }
-          });
-          await this.recaptchaVerifier.render();
-        }
-        return this.recaptchaVerifier;
-      },
-
-      resetRecaptcha: function() {
-        if (this.recaptchaVerifier) {
-          try { this.recaptchaVerifier.clear(); } catch (e) {}
-          this.recaptchaVerifier = null;
-        }
-        const containerEl = document.getElementById('recaptcha-container');
-        if (containerEl) containerEl.innerHTML = '';
-      },
-
-      sendSmsOtp: async function(canonicalZeroPhone) {
-        if (window.location && window.location.protocol === 'blob:') {
-          return {
-            ok: false,
-            message: 'Môi trường xem trước (blob:) không hỗ trợ gửi SMS SIM. Hãy mở web trên tên miền đã đăng ký với Firebase (VD: Netlify / Vercel).'
-          };
-        }
-        if (!this.auth && !this.init()) {
-          return {
-            ok: false,
-            message: 'Chưa kết nối cổng SMS SIM. Quản trị viên cần nhập cấu hình Firebase Phone Auth trong mục Menu, QR & SMS.'
-          };
-        }
-        const intlPhone = '+84' + canonicalZeroPhone.slice(1);
-        try {
-          const verifier = await this.ensureRecaptcha();
-          this.confirmationResult = await signInWithPhoneNumber(this.auth, intlPhone, verifier);
-          return {
-            ok: true,
-            message: 'Đã gửi tin nhắn SMS chứa mã OTP về SIM ' + canonicalZeroPhone + ' (' + intlPhone + ')!'
-          };
-        } catch (err) {
-          this.resetRecaptcha();
-          let friendly = 'Không thể gửi tin nhắn SMS về SIM. ';
-          if (err && err.code === 'auth/invalid-phone-number') {
-            friendly += 'Số điện thoại không hợp lệ.';
-          } else if (err && err.code === 'auth/too-many-requests') {
-            friendly += 'Số này yêu cầu quá nhiều lần, vui lòng thử lại sau.';
-          } else if (err && err.code === 'auth/operation-not-allowed') {
-            friendly += 'Chưa bật tính năng đăng nhập bằng Số điện thoại (Phone) trong Firebase Console.';
-          } else if (err && err.code === 'auth/internal-error') {
-            friendly += 'Tên miền hiện tại chưa được cấp phép trong Firebase Console (Authorized domains) hoặc cấu hình API Key chưa chính xác.';
-          } else {
-            friendly += (err && err.message) ? err.message : 'Vui lòng kiểm tra cấu hình Firebase Phone Auth.';
-          }
-          return { ok: false, message: friendly };
-        }
-      },
-
-      verifySmsOtp: async function(code) {
-        if (!this.confirmationResult) {
-          return { ok: false, message: 'Bạn chưa yêu cầu gửi mã OTP về SIM.' };
-        }
-        try {
-          await this.confirmationResult.confirm(code);
-          this.confirmationResult = null;
-          return { ok: true };
-        } catch (err) {
-          return { ok: false, message: 'Mã OTP SMS không đúng hoặc đã hết hạn!' };
-        }
-      }
-    };
-
-    window.RealSimSmsOtpService.init();
-    if (typeof window.syncSmsGatewayStatusUI === 'function') {
-      window.syncSmsGatewayStatusUI();
-    }
-  </script>
-
   <script>
     const STORAGE_KEY = 'drink_ko_tea_clean_v5';
     const CUSTOMER_SESSION_KEY = 'drink_ko_tea_customer_session_v1';
     const STAFF_SESSION_KEY = 'drink_ko_tea_staff_session_v1';
-    const FIREBASE_SMS_CONFIG_KEY = 'drink_ko_tea_firebase_sms_config_v1';
+    const CLOUD_URL = "https://webkhachdathang-default-rtdb.asia-southeast1.firebasedatabase.app/drink_ko_tea_clean_v5.json";
 
     const ADMIN_ACCOUNTS = {
       admin01: '230626',
@@ -1295,7 +1235,10 @@
         phone: '0901000001',
         isOnline: false,
         lastLoginAt: null,
-        lastSeenAt: null
+        lastSeenAt: null,
+        activeShiftActionsCount: 0,
+        lastActivityAt: null,
+        workSessions: []
       },
       {
         id: 'staff_2',
@@ -1304,7 +1247,10 @@
         phone: '0901000002',
         isOnline: false,
         lastLoginAt: null,
-        lastSeenAt: null
+        lastSeenAt: null,
+        activeShiftActionsCount: 0,
+        lastActivityAt: null,
+        workSessions: []
       }
     ];
 
@@ -1520,6 +1466,8 @@
       customerOrderSearchPhone: '',
       cancellingOrderId: null,
       shopCancellingOrderId: null,
+      adminDeleteHistoryMode: null,
+      editingTierPerk: null,
       shopCancelReasons: [],
       appliedVoucher: null,
       pendingNewDrinkImage: '',
@@ -1535,9 +1483,9 @@
       members: [],
       cart: [],
       regOtp: {
-        sentForPhone: '',
+        code: '',
+        generatedForPhone: '',
         expiresAt: 0,
-        lastSentAt: 0,
         failedAttempts: 0,
         lockedUntil: 0,
         timerInterval: null
@@ -1598,9 +1546,19 @@
         ...((parsed && parsed.tierPerks && typeof parsed.tierPerks === 'object') ? parsed.tierPerks : {})
       };
 
-      state.staffAccounts = (parsed && Array.isArray(parsed.staffAccounts) && parsed.staffAccounts.length === 2)
-        ? parsed.staffAccounts
-        : JSON.parse(JSON.stringify(DEFAULT_STAFF_ACCOUNTS));
+      if (parsed && Array.isArray(parsed.staffAccounts) && parsed.staffAccounts.length === 2) {
+        state.staffAccounts = parsed.staffAccounts.map(function(st, idx) {
+          const def = DEFAULT_STAFF_ACCOUNTS[idx];
+          return {
+            ...def,
+            ...st,
+            activeShiftActionsCount: Number(st.activeShiftActionsCount || 0),
+            workSessions: Array.isArray(st.workSessions) ? st.workSessions : []
+          };
+        });
+      } else {
+        state.staffAccounts = JSON.parse(JSON.stringify(DEFAULT_STAFF_ACCOUNTS));
+      }
 
       state.orders = (parsed && Array.isArray(parsed.orders)) ? parsed.orders : [];
       state.members = (parsed && Array.isArray(parsed.members)) ? parsed.members : [];
@@ -1631,6 +1589,26 @@
       return Number(amount || 0).toLocaleString('vi-VN') + 'đ';
     }
 
+    function formatWorkDurationCompact(ms) {
+      const totalMins = Math.max(0, Math.floor(Number(ms || 0) / 60000));
+      const hours = Math.floor(totalMins / 60);
+      const mins = totalMins % 60;
+      if (hours <= 0) return mins + ' phút';
+      if (mins === 0) return hours + ' tiếng';
+      return hours + ' tiếng ' + mins + ' phút';
+    }
+
+    function formatWorkDurationDetailed(ms) {
+      const totalSecs = Math.max(0, Math.floor(Number(ms || 0) / 1000));
+      const hours = Math.floor(totalSecs / 3600);
+      const mins = Math.floor((totalSecs % 3600) / 60);
+      const secs = totalSecs % 60;
+      if (hours > 0) {
+        return hours + ' tiếng ' + String(mins).padStart(2, '0') + ' phút ' + String(secs).padStart(2, '0') + 's';
+      }
+      return mins + ' phút ' + String(secs).padStart(2, '0') + 's';
+    }
+
     function normalizePhone(phone) {
       let digits = String(phone || '').replace(/\D/g, '');
       if (digits.indexOf('84') === 0 && digits.length === 11) {
@@ -1653,7 +1631,7 @@
         return {
           valid: false,
           canonicalPhone: '',
-          message: 'Số điện thoại có dấu hiệu số ảo, vui lòng nhập đúng SĐT SIM đang sử dụng!'
+          message: 'Số điện thoại có dấu hiệu số ảo, vui lòng nhập đúng SĐT đang sử dụng!'
         };
       }
       return {
@@ -1791,6 +1769,7 @@
         setTimeout(function() { toast.remove(); }, 260);
       }, 3400);
     }
+
     window.showToast = showToast;
     window.renderRevenueDashboard = renderRevenueDashboard;
     window.pickShopCancelReason = pickShopCancelReason;
@@ -1799,6 +1778,19 @@
     window.openShopCancelOrderModal = openShopCancelOrderModal;
     window.closeShopCancelOrderModal = closeShopCancelOrderModal;
     window.submitShopCancelOrder = submitShopCancelOrder;
+    window.deleteSingleOrderByAdmin = deleteSingleOrderByAdmin;
+    window.openAdminClearHistoryModal = openAdminClearHistoryModal;
+    window.closeAdminDeleteHistoryModal = closeAdminDeleteHistoryModal;
+    window.confirmAdminDeleteHistory = confirmAdminDeleteHistory;
+    window.startEditTierPerk = startEditTierPerk;
+    window.cancelEditTierPerk = cancelEditTierPerk;
+    window.saveEditedTierPerk = saveEditedTierPerk;
+    window.renderAdminStaffWorkHoursSummary = renderAdminStaffWorkHoursSummary;
+    window.renderAdminStaffShiftApprovalList = renderAdminStaffShiftApprovalList;
+    window.approveStaffWorkSession = approveStaffWorkSession;
+    window.rejectStaffWorkSession = rejectStaffWorkSession;
+    window.adjustAndApproveStaffSession = adjustAndApproveStaffSession;
+    window.deleteStaffWorkSession = deleteStaffWorkSession;
 
     function toggleDarkMode() {
       state.isDarkMode = !state.isDarkMode;
@@ -1807,11 +1799,6 @@
       if (icon) icon.textContent = state.isDarkMode ? '☀️' : '🌙';
     }
 
-    /**
-     * =========================================================================
-     * TÀI KHOẢN KHÁCH ĐẶT NƯỚC, OTP SMS SIM & ĐĂNG NHẬP ADMIN / NHÂN VIÊN CHUNG
-     * =========================================================================
-     */
     function restoreCustomerSessionOnStartup() {
       try {
         const savedStaffId = localStorage.getItem(STAFF_SESSION_KEY);
@@ -1820,6 +1807,7 @@
           if (staffFound) {
             state.loggedInStaffId = staffFound.id;
             staffFound.isOnline = true;
+            staffFound.lastLoginAt = staffFound.lastLoginAt || new Date().toISOString();
             staffFound.lastSeenAt = new Date().toISOString();
             saveAppState();
             applyAdminVisibility();
@@ -1867,7 +1855,7 @@
 
       if (isAdminAuthenticated()) {
         if (nameEl) nameEl.textContent = 'Quản trị: ' + state.loggedInAdmin;
-        if (subEl) subEl.textContent = 'Đang bật quyền Shop';
+        if (subEl) subEl.textContent = 'Đang bật quyền Admin';
         if (dotEl) dotEl.className = 'relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500';
         if (pingEl) pingEl.classList.add('hidden');
         return;
@@ -2027,6 +2015,9 @@
         matchedStaff.isOnline = true;
         matchedStaff.lastLoginAt = nowIso;
         matchedStaff.lastSeenAt = nowIso;
+        matchedStaff.activeShiftActionsCount = 0;
+        matchedStaff.lastActivityAt = nowIso;
+        matchedStaff.workSessions = Array.isArray(matchedStaff.workSessions) ? matchedStaff.workSessions : [];
         try {
           localStorage.removeItem(CUSTOMER_SESSION_KEY);
           localStorage.setItem(STAFF_SESSION_KEY, matchedStaff.id);
@@ -2039,7 +2030,7 @@
         updateHeaderAccountUI();
         renderOrdersAdminView();
         switchMainView('orders');
-        showToast('🟢 Nhân viên ' + matchedStaff.name + ' đã đăng nhập & gửi trạng thái Online về Admin!', 'success');
+        showToast('🟢 Nhân viên ' + matchedStaff.name + ' đã vào ca! Giờ làm sẽ được ghi nhận & gửi Admin duyệt khi đăng xuất.', 'success');
         return;
       }
 
@@ -2075,7 +2066,8 @@
     function handleRegPhoneInputChanged() {
       const otpBox = document.getElementById('regOtpVerificationBox');
       const otpInput = document.getElementById('regOtpCodeInput');
-      state.regOtp.sentForPhone = '';
+      state.regOtp.code = '';
+      state.regOtp.generatedForPhone = '';
       state.regOtp.expiresAt = 0;
       if (otpBox) otpBox.classList.add('hidden');
       if (otpInput) otpInput.value = '';
@@ -2083,21 +2075,13 @@
         clearInterval(state.regOtp.timerInterval);
         state.regOtp.timerInterval = null;
       }
-      if (window.RealSimSmsOtpService && typeof window.RealSimSmsOtpService.resetRecaptcha === 'function') {
-        window.RealSimSmsOtpService.resetRecaptcha();
-      }
     }
 
-    async function sendSmsOtpForRegistration() {
+    function generateRandomOtpForRegistration() {
       const now = Date.now();
       if (state.regOtp.lockedUntil && now < state.regOtp.lockedUntil) {
         const waitSec = Math.ceil((state.regOtp.lockedUntil - now) / 1000);
         showToast('Bạn nhập sai OTP nhiều lần. Vui lòng thử lại sau ' + waitSec + ' giây.', 'error');
-        return;
-      }
-      if (state.regOtp.lastSentAt && now - state.regOtp.lastSentAt < 30000) {
-        const coolSec = Math.ceil((30000 - (now - state.regOtp.lastSentAt)) / 1000);
-        showToast('Vui lòng đợi ' + coolSec + ' giây trước khi gửi lại mã OTP SMS.', 'warning');
         return;
       }
 
@@ -2112,41 +2096,18 @@
         return normalizePhone(c.phone) === check.canonicalPhone;
       });
       if (alreadyExists) {
-        showToast('Số điện thoại này đã có tài khoản! Vui lòng chuyển sang Đăng nhập.', 'warning');
+        showToast('Số điện thoại ' + check.canonicalPhone + ' đã tồn tại trên hệ thống! Mỗi SĐT chỉ được tạo 1 tài khoản.', 'warning');
         return;
       }
 
-      const sendBtn = document.getElementById('sendRegOtpBtn');
-      if (sendBtn) {
-        sendBtn.disabled = true;
-        sendBtn.textContent = 'Đang gửi SMS...';
-      }
-
-      if (!window.RealSimSmsOtpService) {
-        if (sendBtn) {
-          sendBtn.disabled = false;
-          sendBtn.textContent = '📲 Gửi OTP';
-        }
-        showToast('Dịch vụ gửi SMS chưa sẵn sàng, vui lòng tải lại trang.', 'error');
-        return;
-      }
-
-      const result = await window.RealSimSmsOtpService.sendSmsOtp(check.canonicalPhone);
-      if (sendBtn) {
-        sendBtn.disabled = false;
-        sendBtn.textContent = '📲 Gửi lại OTP';
-      }
-
-      if (!result || !result.ok) {
-        showToast((result && result.message) ? result.message : 'Không thể gửi tin nhắn OTP về SIM.', 'error');
-        return;
-      }
-
-      state.regOtp.sentForPhone = check.canonicalPhone;
+      const randomOtp = String(Math.floor(100000 + Math.random() * 900000));
+      state.regOtp.code = randomOtp;
+      state.regOtp.generatedForPhone = check.canonicalPhone;
       state.regOtp.expiresAt = now + 120000;
-      state.regOtp.lastSentAt = now;
       state.regOtp.failedAttempts = 0;
 
+      const displayEl = document.getElementById('regGeneratedOtpDisplay');
+      if (displayEl) displayEl.textContent = randomOtp;
       document.getElementById('regOtpVerificationBox').classList.remove('hidden');
       document.getElementById('regOtpCodeInput').value = '';
       document.getElementById('regOtpCodeInput').focus();
@@ -2162,10 +2123,10 @@
         }
       }, 1000);
 
-      showToast(result.message, 'success');
+      showToast('Đã cấp mã OTP ngẫu nhiên ' + randomOtp + ' cho SĐT ' + check.canonicalPhone + '!', 'success');
     }
 
-    async function handleCustomerRegisterSubmit(event) {
+    function handleCustomerRegisterSubmit(event) {
       event.preventDefault();
       const now = Date.now();
       if (state.regOtp.lockedUntil && now < state.regOtp.lockedUntil) {
@@ -2189,38 +2150,33 @@
         return;
       }
 
-      if (!state.regOtp.sentForPhone || state.regOtp.sentForPhone !== check.canonicalPhone) {
-        showToast('Vui lòng bấm "📲 Gửi OTP" để nhận mã xác minh về SIM trước khi đăng ký!', 'warning');
+      const exists = state.customerAccounts.find(function(c) {
+        return normalizePhone(c.phone) === check.canonicalPhone;
+      });
+      if (exists) {
+        showToast('Số điện thoại ' + check.canonicalPhone + ' đã đăng ký tài khoản trước đó! Không thể tạo thêm.', 'warning');
+        return;
+      }
+
+      if (!state.regOtp.code || state.regOtp.generatedForPhone !== check.canonicalPhone) {
+        generateRandomOtpForRegistration();
+        showToast('Hệ thống vừa cấp mã OTP cho bạn. Vui lòng nhập lại mã OTP 6 số hiển thị ở trên!', 'info');
         return;
       }
 
       if (now > state.regOtp.expiresAt) {
-        showToast('Mã OTP SMS đã hết hạn! Vui lòng bấm gửi lại mã mới.', 'error');
+        showToast('Mã OTP đã hết hạn! Vui lòng bấm "Đổi mã khác" để lấy mã mới.', 'error');
         return;
       }
 
-      if (!enteredOtp || enteredOtp.length !== 6) {
-        showToast('Vui lòng nhập đủ 6 chữ số mã OTP nhận được trên tin nhắn SMS!', 'error');
-        return;
-      }
-
-      const verifyRes = await window.RealSimSmsOtpService.verifySmsOtp(enteredOtp);
-      if (!verifyRes || !verifyRes.ok) {
+      if (enteredOtp !== state.regOtp.code) {
         state.regOtp.failedAttempts += 1;
         if (state.regOtp.failedAttempts >= 5) {
           state.regOtp.lockedUntil = Date.now() + 60000;
           showToast('Nhập sai OTP quá 5 lần! Tạm khóa đăng ký trong 60 giây.', 'error');
         } else {
-          showToast((verifyRes && verifyRes.message) ? verifyRes.message : 'Mã OTP không chính xác!', 'error');
+          showToast('Mã OTP chưa khớp với mã hệ thống đã cấp (' + state.regOtp.code + ')!', 'error');
         }
-        return;
-      }
-
-      const exists = state.customerAccounts.find(function(c) {
-        return normalizePhone(c.phone) === check.canonicalPhone;
-      });
-      if (exists) {
-        showToast('Số điện thoại này đã được đăng ký trước đó!', 'warning');
         return;
       }
 
@@ -2229,6 +2185,7 @@
         name: name,
         phone: check.canonicalPhone,
         phoneVerified: true,
+        verifiedOtpCode: state.regOtp.code,
         addressMode: 'flexible',
         fixedAddress: '',
         isOnline: true,
@@ -2249,7 +2206,7 @@
       renderMemberTierBenefitsBoard();
       renderCustomerOrdersView();
       closeCustomerAuthModal();
-      showToast('✅ Đã xác minh SIM ' + check.canonicalPhone + ' qua SMS & đăng ký thành công!', 'success');
+      showToast('✅ Đã lưu tài khoản & khóa SĐT ' + check.canonicalPhone + ' trên hệ thống!', 'success');
     }
 
     function logoutCustomerAccount() {
@@ -2272,9 +2229,35 @@
 
     function logoutAdminMode() {
       const staffAcc = getActiveStaffAccount();
+      let loggedOutShiftMsg = '';
       if (staffAcc) {
+        const nowIso = new Date().toISOString();
+        const startTs = staffAcc.lastLoginAt ? new Date(staffAcc.lastLoginAt).getTime() : NaN;
+        const endTs = new Date(nowIso).getTime();
+        if (!isNaN(startTs) && endTs > startTs) {
+          const durationMs = endTs - startTs;
+          const actionsCount = Number(staffAcc.activeShiftActionsCount || 0);
+          const flags = evaluateAntiFraudFlags(durationMs, actionsCount, staffAcc.lastLoginAt, staffAcc.lastActivityAt);
+          staffAcc.workSessions = Array.isArray(staffAcc.workSessions) ? staffAcc.workSessions : [];
+          staffAcc.workSessions.unshift({
+            id: 'ws_' + endTs,
+            startAt: staffAcc.lastLoginAt,
+            endAt: nowIso,
+            durationMs: durationMs,
+            approvedDurationMs: durationMs,
+            actionsCount: actionsCount,
+            fraudFlags: flags,
+            status: 'pending',
+            reviewedBy: '',
+            reviewedAt: null,
+            reviewNote: ''
+          });
+          loggedOutShiftMsg = 'Đã ghi nhận ca làm (' + formatWorkDurationCompact(durationMs) + ') và gửi chờ Admin duyệt công!';
+        }
         staffAcc.isOnline = false;
-        staffAcc.lastSeenAt = new Date().toISOString();
+        staffAcc.lastSeenAt = nowIso;
+        staffAcc.lastLoginAt = null;
+        staffAcc.activeShiftActionsCount = 0;
         saveAppState();
       }
       state.loggedInAdmin = null;
@@ -2283,7 +2266,7 @@
       applyAdminVisibility();
       updateHeaderAccountUI();
       switchMainView('order');
-      showToast('Đã đăng xuất khỏi phiên làm việc.', 'info');
+      showToast(loggedOutShiftMsg || 'Đã đăng xuất khỏi phiên làm việc.', loggedOutShiftMsg ? 'success' : 'info');
     }
 
     function applyAdminVisibility() {
@@ -2295,10 +2278,14 @@
       const staffBadge = document.getElementById('staffModeBadge');
       const logoutBtn = document.getElementById('adminLogoutBtn');
       const mobileGrid = document.getElementById('mobileBottomNavGrid');
+      const revenueSec = document.getElementById('adminOnlyRevenueSection');
+      const orderHistoryActions = document.getElementById('adminOrderHistoryActions');
 
       if (adminBadge) adminBadge.classList.toggle('hidden', !isAdmin);
       if (staffBadge) staffBadge.classList.toggle('hidden', !isStaff);
       if (logoutBtn) logoutBtn.classList.toggle('hidden', !(isAdmin || isStaff));
+      if (revenueSec) revenueSec.classList.toggle('hidden', !isAdmin);
+      if (orderHistoryActions) orderHistoryActions.classList.toggle('hidden', !isAdmin);
 
       const ordersDeskTab = document.getElementById('navTab_orders');
       const ordersMobTab = document.getElementById('mobTab_orders');
@@ -2392,18 +2379,12 @@
         renderAdminMembersView();
       } else if (viewName === 'admin') {
         syncShopSettingsUI();
-        syncSmsGatewayStatusUI();
         renderAdminDrinksTable();
         renderAdminToppingsTable();
       }
       updateCartUI();
     }
 
-    /**
-     * =========================================================================
-     * BXH TOP MÓN MUA NHIỀU & MENU ĐỒ UỐNG
-     * =========================================================================
-     */
     function getTopSellingDrinks(limit) {
       const countsMap = {};
       state.orders.forEach(function(o) {
@@ -2558,11 +2539,6 @@
       }).join('');
     }
 
-    /**
-     * =========================================================================
-     * TÙY CHỈNH LY NƯỚC, GIỎ HÀNG & THANH TOÁN
-     * =========================================================================
-     */
     function getCurrentCustomizedUnitPrice() {
       const m = state.customModal;
       if (!m.drink) return 0;
@@ -2996,11 +2972,6 @@
       showToast('Đặt thành công ' + totals.totalCups + ' ly! Xem chi tiết tại mục Đơn Đã Đặt.', 'success');
     }
 
-    /**
-     * =========================================================================
-     * ĐƠN ĐÃ ĐẶT CỦA KHÁCH & HỦY ĐƠN KÈM LÝ DO
-     * =========================================================================
-     */
     function lookupCustomerOrdersByPhone() {
       const inp = document.getElementById('customerOrderPhoneLookupInput');
       state.customerOrderSearchPhone = (inp ? inp.value : '').trim();
@@ -3139,11 +3110,6 @@
       showToast('Đã hủy đơn hàng kèm lý do.', 'info');
     }
 
-    /**
-     * =========================================================================
-     * THẺ THÀNH VIÊN, 6 THỨ HẠNG & BẢNG ƯU ĐÃI
-     * =========================================================================
-     */
     function renderMemberRegistrationCard() {
       const wrapper = document.getElementById('memberRegisterWrapper');
       if (!wrapper) return;
@@ -3420,11 +3386,6 @@
         '</div>';
     }
 
-    /**
-     * =========================================================================
-     * QUẢN LÝ ADMIN & NHÂN VIÊN: ĐƠN QUÁN, NHÂN VIÊN, KHÁCH HÀNG, THẺ & MENU
-     * =========================================================================
-     */
     function getLocalDateKey(isoStr) {
       const d = isoStr ? new Date(isoStr) : new Date();
       if (isNaN(d.getTime())) return '';
@@ -3448,7 +3409,18 @@
       const barsEl = document.getElementById('revenueWeeklyBars');
       const weekLabelEl = document.getElementById('revenueWeekRangeLabel');
       const breakdownEl = document.getElementById('revenueMonthBreakdown');
-      if (!cardsEl || !canManageShopOrders()) return;
+      const revenueSec = document.getElementById('adminOnlyRevenueSection');
+
+      if (!isAdminAuthenticated()) {
+        if (revenueSec) revenueSec.classList.add('hidden');
+        if (cardsEl) cardsEl.innerHTML = '';
+        if (barsEl) barsEl.innerHTML = '';
+        if (breakdownEl) breakdownEl.innerHTML = '';
+        return;
+      }
+
+      if (revenueSec) revenueSec.classList.remove('hidden');
+      if (!cardsEl) return;
 
       const dateInput = document.getElementById('revenueDatePicker');
       const monthInput = document.getElementById('revenueMonthPicker');
@@ -3677,6 +3649,10 @@
       }
 
       const staff = getActiveStaffAccount();
+      if (staff) {
+        staff.activeShiftActionsCount = Number(staff.activeShiftActionsCount || 0) + 1;
+        staff.lastActivityAt = new Date().toISOString();
+      }
       order.status = 'cancelled';
       order.cancelledBy = 'shop';
       order.cancelledByActor = isAdminAuthenticated() ? ('Admin (' + state.loggedInAdmin + ')') : (staff ? ('NV ' + staff.name) : 'Quán');
@@ -3698,12 +3674,83 @@
       showToast('Shop đã hủy đơn #' + order.id.slice(-5) + ' và cập nhật lý do cho khách.', 'info');
     }
 
+    function deleteSingleOrderByAdmin(orderId) {
+      if (!isAdminAuthenticated()) return;
+      const beforeLen = state.orders.length;
+      state.orders = state.orders.filter(function(o) { return o.id !== orderId; });
+      if (state.orders.length === beforeLen) return;
+      saveAppState();
+      renderCustomerMenu();
+      renderCustomerOrdersView();
+      renderOrdersAdminView();
+      showToast('Đã xóa bản ghi đơn hàng khỏi lịch sử.', 'info');
+    }
+
+    function openAdminClearHistoryModal(mode) {
+      if (!isAdminAuthenticated()) return;
+      const titleEl = document.getElementById('adminDeleteHistoryTitle');
+      const descEl = document.getElementById('adminDeleteHistoryDesc');
+      const cancelledCount = state.orders.filter(function(o) { return o.status === 'cancelled'; }).length;
+      const completedCount = state.orders.filter(function(o) { return o.status === 'completed'; }).length;
+
+      if (mode === 'cancelled') {
+        if (cancelledCount === 0) {
+          showToast('Hiện không có đơn hủy nào trong lịch sử.', 'info');
+          return;
+        }
+        state.adminDeleteHistoryMode = 'cancelled';
+        if (titleEl) titleEl.textContent = 'Xóa Toàn Bộ Đơn Đã Hủy';
+        if (descEl) {
+          descEl.innerHTML = 'Bạn chuẩn bị xóa vĩnh viễn <strong>' + cancelledCount + ' đơn hàng đã hủy</strong> (bao gồm đơn khách hủy và đơn shop hủy). Các đơn đang chờ giao và đơn đã giao thành công vẫn được giữ nguyên.';
+        }
+      } else {
+        const totalHistory = cancelledCount + completedCount;
+        if (totalHistory === 0) {
+          showToast('Hiện không có đơn lịch sử (đã giao / đã hủy) nào để xóa.', 'info');
+          return;
+        }
+        state.adminDeleteHistoryMode = 'all_history';
+        if (titleEl) titleEl.textContent = 'Dọn Toàn Bộ Lịch Sử Đơn Hàng';
+        if (descEl) {
+          descEl.innerHTML = 'Bạn chuẩn bị xóa vĩnh viễn <strong>' + totalHistory + ' đơn lịch sử</strong> (' + completedCount + ' đơn đã giao + ' + cancelledCount + ' đơn đã hủy). Các đơn đang chờ giao vẫn được giữ nguyên.';
+        }
+      }
+
+      document.getElementById('adminDeleteHistoryModal').classList.remove('hidden');
+    }
+
+    function closeAdminDeleteHistoryModal() {
+      state.adminDeleteHistoryMode = null;
+      document.getElementById('adminDeleteHistoryModal').classList.add('hidden');
+    }
+
+    function confirmAdminDeleteHistory() {
+      if (!isAdminAuthenticated() || !state.adminDeleteHistoryMode) return;
+      const mode = state.adminDeleteHistoryMode;
+      const beforeLen = state.orders.length;
+
+      if (mode === 'cancelled') {
+        state.orders = state.orders.filter(function(o) { return o.status !== 'cancelled'; });
+      } else if (mode === 'all_history') {
+        state.orders = state.orders.filter(function(o) { return o.status === 'pending'; });
+      }
+
+      const removedCount = beforeLen - state.orders.length;
+      saveAppState();
+      renderCustomerMenu();
+      renderCustomerOrdersView();
+      renderOrdersAdminView();
+      closeAdminDeleteHistoryModal();
+      showToast('Đã xóa ' + removedCount + ' đơn hàng khỏi lịch sử.', 'success');
+    }
+
     function renderOrdersAdminView() {
       const pendingPill = document.getElementById('pendingOrderPill');
       const pendingCount = state.orders.filter(function(o) { return o.status === 'pending'; }).length;
       if (pendingPill) pendingPill.textContent = pendingCount;
 
       if (!canManageShopOrders()) return;
+      const isAdmin = isAdminAuthenticated();
       renderRevenueDashboard();
 
       const container = document.getElementById('ordersAdminContainer');
@@ -3736,6 +3783,10 @@
           ? '<span class="px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold">✓ Có TK (' + (o.addressMode === 'fixed' ? 'Cố định' : 'Linh hoạt') + ')</span>'
           : '<span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 text-[10px] font-semibold">Khách vãng lai</span>';
 
+        const adminSingleDeleteBtn = isAdmin
+          ? '<button type="button" onclick="deleteSingleOrderByAdmin(\'' + o.id + '\')" title="Admin xóa đơn này khỏi lịch sử" class="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 dark:bg-red-950/70 text-red-600 dark:text-red-300 text-[10.5px] font-bold cursor-pointer">🗑️ Xóa</button>'
+          : '';
+
         return (
           '<div class="p-4 rounded-2xl border ' +
           (isCancelled ? 'border-red-200 dark:border-red-900/60 bg-red-50/20' : 'border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50') +
@@ -3766,9 +3817,15 @@
                 '<span class="text-sm font-extrabold text-emerald-600">' + formatCurrency(o.totalAmount) + '</span>' +
               '</div>' +
               (isCancelled
-                ? '<span class="text-xs font-bold text-red-500">' + (isShopCancelled ? 'Shop đã hủy' : 'Khách đã hủy') + '</span>'
+                ? '<div class="flex items-center gap-2">' +
+                    '<span class="text-xs font-bold text-red-500">' + (isShopCancelled ? 'Shop đã hủy' : 'Khách đã hủy') + '</span>' +
+                    adminSingleDeleteBtn +
+                  '</div>'
                 : isDone
-                  ? '<span class="text-xs font-bold text-emerald-600">Hoàn tất (+' + o.earnedPoints + 'đ)</span>'
+                  ? '<div class="flex items-center gap-2">' +
+                      '<span class="text-xs font-bold text-emerald-600">Hoàn tất (+' + o.earnedPoints + 'đ)</span>' +
+                      adminSingleDeleteBtn +
+                    '</div>'
                   : '<div class="flex items-center gap-1.5">' +
                       '<button type="button" onclick="openShopCancelOrderModal(\'' + o.id + '\')" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/70 text-rose-600 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-xs font-extrabold cursor-pointer">❌ Hủy đơn</button>' +
                       '<button type="button" onclick="markOrderDelivered(\'' + o.id + '\')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">✅ Giao thành công</button>' +
@@ -3783,6 +3840,12 @@
       if (!canManageShopOrders()) return;
       const order = state.orders.find(function(o) { return o.id === orderId; });
       if (!order || order.status !== 'pending') return;
+
+      const activeStaff = getActiveStaffAccount();
+      if (activeStaff) {
+        activeStaff.activeShiftActionsCount = Number(activeStaff.activeShiftActionsCount || 0) + 1;
+        activeStaff.lastActivityAt = new Date().toISOString();
+      }
 
       order.status = 'completed';
       order.completedAt = new Date().toISOString();
@@ -3833,6 +3896,8 @@
     function renderAdminMembersView() {
       if (!isAdminAuthenticated()) return;
       renderAdminStaffAccountsGrid();
+      renderAdminStaffWorkHoursSummary();
+      renderAdminStaffShiftApprovalList();
       renderAdminCustomerAccountsTable();
       renderAdminTierPerksEditor();
 
@@ -3890,6 +3955,315 @@
       }
     }
 
+    function getStaffActiveSessionMs(st) {
+      if (!st || !st.isOnline || !st.lastLoginAt) return 0;
+      const startTs = new Date(st.lastLoginAt).getTime();
+      if (isNaN(startTs)) return 0;
+      return Math.max(0, Date.now() - startTs);
+    }
+
+    function evaluateAntiFraudFlags(durationMs, actionsCount, startAtIso, lastActivityIso) {
+      const flags = [];
+      const mins = durationMs / 60000;
+      if (mins < 5) {
+        flags.push('Ca quá ngắn (< 5 phút)');
+      }
+      if (mins >= 30 && Number(actionsCount || 0) === 0) {
+        flags.push('Nghi treo máy: Online >= 30 phút nhưng 0 đơn xử lý');
+      }
+      if (mins > 720) {
+        flags.push('Ca kéo dài bất thường (> 12 tiếng, nghi quên đăng xuất)');
+      }
+      if (lastActivityIso && startAtIso) {
+        const endRef = new Date(startAtIso).getTime() + durationMs;
+        const lastActTs = new Date(lastActivityIso).getTime();
+        if (!isNaN(lastActTs) && (endRef - lastActTs) > 45 * 60000 && mins >= 60) {
+          flags.push('Không tương tác > 45 phút trước khi đăng xuất');
+        }
+      }
+      return flags;
+    }
+
+    function updateLiveStaffTimers() {
+      if (!isAdminAuthenticated()) return;
+      state.staffAccounts.forEach(function(st) {
+        const badgeEl = document.getElementById('staffLiveTimer_' + st.id);
+        if (badgeEl) {
+          if (st.isOnline && st.lastLoginAt) {
+            badgeEl.textContent = '⏱️ Đã online: ' + formatWorkDurationDetailed(getStaffActiveSessionMs(st));
+          } else {
+            badgeEl.textContent = '';
+          }
+        }
+      });
+    }
+
+    function renderAdminStaffWorkHoursSummary() {
+      if (!isAdminAuthenticated()) return;
+      const container = document.getElementById('adminStaffWorkHoursSummary');
+      if (!container) return;
+
+      const dateInput = document.getElementById('staffHoursDatePicker');
+      const monthInput = document.getElementById('staffHoursMonthPicker');
+      const now = new Date();
+      const todayKey = getLocalDateKey(now.toISOString());
+      const currentMonthKey = todayKey.slice(0, 7);
+
+      if (dateInput && !dateInput.value) dateInput.value = todayKey;
+      if (monthInput && !monthInput.value) monthInput.value = currentMonthKey;
+
+      const selectedDateKey = (dateInput && dateInput.value) ? dateInput.value : todayKey;
+      const selectedMonthKey = (monthInput && monthInput.value) ? monthInput.value : currentMonthKey;
+
+      const refDate = new Date(selectedDateKey + 'T12:00:00');
+      const weekStart = getMondayOfWeek(isNaN(refDate.getTime()) ? now : refDate);
+      const weekEnd = new Date(weekStart);
+      weekEnd.setDate(weekStart.getDate() + 6);
+      weekEnd.setHours(23, 59, 59, 999);
+
+      container.innerHTML = state.staffAccounts.map(function(st) {
+        const allSessions = Array.isArray(st.workSessions) ? st.workSessions : [];
+        const approvedSessions = allSessions.filter(function(s) {
+          return !s.status || s.status === 'approved';
+        });
+        const pendingCount = allSessions.filter(function(s) {
+          return s.status === 'pending';
+        }).length;
+
+        let dayMs = 0;
+        let weekMs = 0;
+        let monthMs = 0;
+        let monthShifts = 0;
+
+        approvedSessions.forEach(function(s) {
+          const sDate = new Date(s.startAt);
+          if (isNaN(sDate.getTime())) return;
+          const dur = Math.max(0, Number(s.approvedDurationMs != null ? s.approvedDurationMs : (s.durationMs || 0)));
+          const dKey = getLocalDateKey(s.startAt);
+          const mKey = dKey.slice(0, 7);
+
+          if (dKey === selectedDateKey) {
+            dayMs += dur;
+          }
+          if (sDate >= weekStart && sDate <= weekEnd) {
+            weekMs += dur;
+          }
+          if (mKey === selectedMonthKey) {
+            monthMs += dur;
+            monthShifts += 1;
+          }
+        });
+
+        return (
+          '<div class="p-3.5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2.5">' +
+            '<div class="flex items-center justify-between gap-2 flex-wrap">' +
+              '<div class="flex items-center gap-2">' +
+                '<span class="px-2 py-0.5 rounded-md bg-blue-600 text-white text-[10px] font-extrabold">' + st.code + '</span>' +
+                '<span class="text-xs font-extrabold text-slate-900 dark:text-white">' + st.name + '</span>' +
+              '</div>' +
+              '<div class="flex items-center gap-1.5">' +
+                (pendingCount > 0
+                  ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[10px] font-extrabold">' + pendingCount + ' ca chờ duyệt</span>'
+                  : '') +
+                '<span class="text-[10.5px] font-bold text-slate-500 dark:text-slate-400">' + monthShifts + ' ca đã duyệt</span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="grid grid-cols-3 gap-2 text-center">' +
+              '<div class="p-2 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200/80 dark:border-emerald-900/60">' +
+                '<div class="text-[10px] font-bold text-slate-500 uppercase">Ngày ' + selectedDateKey.slice(5).split('-').reverse().join('/') + '</div>' +
+                '<div class="text-xs font-black text-emerald-600 dark:text-emerald-400 mt-0.5">' + formatWorkDurationCompact(dayMs) + '</div>' +
+              '</div>' +
+              '<div class="p-2 rounded-xl bg-white dark:bg-slate-900 border border-blue-200/80 dark:border-blue-900/60">' +
+                '<div class="text-[10px] font-bold text-slate-500 uppercase">Tuần (T2–CN)</div>' +
+                '<div class="text-xs font-black text-blue-600 dark:text-blue-400 mt-0.5">' + formatWorkDurationCompact(weekMs) + '</div>' +
+              '</div>' +
+              '<div class="p-2 rounded-xl bg-white dark:bg-slate-900 border border-amber-200/80 dark:border-amber-900/60">' +
+                '<div class="text-[10px] font-bold text-slate-500 uppercase">Tháng ' + selectedMonthKey.slice(5) + '/' + selectedMonthKey.slice(0, 4) + '</div>' +
+                '<div class="text-xs font-black text-amber-600 dark:text-amber-400 mt-0.5">' + formatWorkDurationCompact(monthMs) + '</div>' +
+              '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    function renderAdminStaffShiftApprovalList() {
+      if (!isAdminAuthenticated()) return;
+      const container = document.getElementById('adminStaffShiftApprovalList');
+      const badgeEl = document.getElementById('pendingStaffShiftsBadge');
+      const filterVal = document.getElementById('staffShiftStatusFilter')?.value || 'pending';
+
+      const flattened = [];
+      state.staffAccounts.forEach(function(st) {
+        (st.workSessions || []).forEach(function(sess) {
+          flattened.push({
+            staff: st,
+            session: sess
+          });
+        });
+      });
+
+      flattened.sort(function(a, b) {
+        return new Date(b.session.endAt || b.session.startAt).getTime() - new Date(a.session.endAt || a.session.startAt).getTime();
+      });
+
+      const pendingTotal = flattened.filter(function(item) {
+        return item.session.status === 'pending';
+      }).length;
+
+      if (badgeEl) {
+        badgeEl.textContent = pendingTotal + ' ca chờ duyệt';
+      }
+      if (!container) return;
+
+      const filtered = flattened.filter(function(item) {
+        const stStatus = item.session.status || 'approved';
+        if (filterVal === 'all') return true;
+        return stStatus === filterVal;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = '<div class="py-6 text-center rounded-2xl bg-slate-50/70 dark:bg-slate-800/40 border border-dashed border-slate-200 dark:border-slate-700 text-xs text-slate-400">Không có ca làm việc nào trong mục này.</div>';
+        return;
+      }
+
+      container.innerHTML = filtered.map(function(entry) {
+        const st = entry.staff;
+        const s = entry.session;
+        const status = s.status || 'approved';
+        const isPending = status === 'pending';
+        const isApproved = status === 'approved';
+
+        const recordedMs = Number(s.durationMs || 0);
+        const approvedMs = Number(s.approvedDurationMs != null ? s.approvedDurationMs : recordedMs);
+        const defaultMins = Math.max(0, Math.round(approvedMs / 60000));
+        const actionsCount = Number(s.actionsCount || 0);
+
+        const flags = Array.isArray(s.fraudFlags) && s.fraudFlags.length > 0
+          ? s.fraudFlags
+          : evaluateAntiFraudFlags(recordedMs, actionsCount, s.startAt, s.endAt);
+
+        const startStr = s.startAt ? new Date(s.startAt).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '--';
+        const endStr = s.endAt ? new Date(s.endAt).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '--';
+
+        const statusBadgeHtml = isPending
+          ? '<span class="px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[10.5px] font-extrabold">⏳ Chờ Admin duyệt</span>'
+          : isApproved
+            ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 text-[10.5px] font-extrabold">✅ Đã duyệt (' + formatWorkDurationCompact(approvedMs) + ')</span>'
+            : '<span class="px-2.5 py-0.5 rounded-full bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300 text-[10.5px] font-extrabold">❌ Từ chối tính công</span>';
+
+        const fraudWarningHtml = flags.length > 0
+          ? '<div class="p-2 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800/80 text-[11px] text-rose-700 dark:text-rose-200 font-semibold flex items-start gap-1.5">' +
+              '<span>⚠️</span>' +
+              '<div><strong>Cảnh báo kiểm tra chống gian lận:</strong> ' + flags.join(' • ') + '</div>' +
+            '</div>'
+          : '<div class="text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold">✓ Phiên làm việc hợp lệ • Nhân viên đã xử lý ' + actionsCount + ' thao tác đơn trong ca</div>';
+
+        const actionControlsHtml = isPending
+          ? '<div class="pt-2 border-t border-slate-200/80 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2">' +
+              '<div class="flex items-center gap-1.5 text-xs">' +
+                '<span class="text-[11px] font-bold text-slate-600 dark:text-slate-300">Chốt số phút công:</span>' +
+                '<input id="adjustMins_' + st.id + '_' + s.id + '" type="number" min="0" max="1440" value="' + defaultMins + '" class="w-20 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-extrabold text-center text-slate-900 dark:text-white" />' +
+                '<span class="text-[11px] text-slate-400">phút</span>' +
+              '</div>' +
+              '<div class="flex items-center gap-1.5 flex-wrap">' +
+                '<button type="button" onclick="rejectStaffWorkSession(\'' + st.id + '\', \'' + s.id + '\')" class="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 dark:bg-red-950/70 text-red-600 dark:text-red-300 border border-red-200 dark:border-red-800 text-xs font-extrabold cursor-pointer">❌ Từ chối ca</button>' +
+                '<button type="button" onclick="adjustAndApproveStaffSession(\'' + st.id + '\', \'' + s.id + '\')" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs cursor-pointer">✅ Duyệt công</button>' +
+              '</div>' +
+            '</div>'
+          : '<div class="pt-1.5 border-t border-slate-200/70 dark:border-slate-700 flex items-center justify-between gap-2 text-[11px] text-slate-500">' +
+              '<span>' + (s.reviewedBy ? ('Duyệt bởi ' + s.reviewedBy + (s.reviewNote ? (' • ' + s.reviewNote) : '')) : 'Ca đã ghi nhận') + '</span>' +
+              '<button type="button" onclick="deleteStaffWorkSession(\'' + st.id + '\', \'' + s.id + '\')" class="text-red-500 hover:underline font-bold cursor-pointer">Xóa log</button>' +
+            '</div>';
+
+        return (
+          '<div class="p-3.5 rounded-2xl border ' +
+            (isPending
+              ? (flags.length > 0 ? 'border-rose-300 dark:border-rose-800 bg-rose-50/20 dark:bg-rose-950/15' : 'border-amber-300 dark:border-amber-800 bg-amber-50/25 dark:bg-amber-950/15')
+              : 'border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/50') +
+            ' space-y-2">' +
+            '<div class="flex flex-wrap items-center justify-between gap-2">' +
+              '<div class="flex items-center gap-2 flex-wrap">' +
+                '<span class="px-2 py-0.5 rounded-md bg-blue-600 text-white text-[10px] font-extrabold">' + st.code + '</span>' +
+                '<span class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">' + st.name + '</span>' +
+                '<span class="text-[11px] font-mono text-slate-500">(' + startStr + ' → ' + endStr + ')</span>' +
+              '</div>' +
+              statusBadgeHtml +
+            '</div>' +
+            '<div class="flex flex-wrap items-center gap-3 text-xs text-slate-700 dark:text-slate-300">' +
+              '<span>⏱️ Thời gian online ghi nhận: <strong>' + formatWorkDurationDetailed(recordedMs) + '</strong></span>' +
+              '<span>📦 Đơn đã xử lý trong ca: <strong>' + actionsCount + ' đơn</strong></span>' +
+            '</div>' +
+            fraudWarningHtml +
+            actionControlsHtml +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    function approveStaffWorkSession(staffId, sessionId, customMinutes) {
+      if (!isAdminAuthenticated()) return;
+      const st = state.staffAccounts.find(function(s) { return s.id === staffId; });
+      if (!st || !Array.isArray(st.workSessions)) return;
+      const sess = st.workSessions.find(function(item) { return item.id === sessionId; });
+      if (!sess) return;
+
+      const recordedMins = Math.max(0, Math.round(Number(sess.durationMs || 0) / 60000));
+      const finalMins = typeof customMinutes === 'number' && !isNaN(customMinutes)
+        ? Math.max(0, customMinutes)
+        : recordedMins;
+
+      sess.status = 'approved';
+      sess.approvedDurationMs = finalMins * 60000;
+      sess.reviewedBy = state.loggedInAdmin || 'Admin';
+      sess.reviewedAt = new Date().toISOString();
+      sess.reviewNote = finalMins !== recordedMins
+        ? ('Điều chỉnh từ ' + recordedMins + 'p thành ' + finalMins + 'p')
+        : 'Khớp giờ thực tế';
+
+      saveAppState();
+      renderAdminStaffWorkHoursSummary();
+      renderAdminStaffShiftApprovalList();
+      showToast('✅ Đã duyệt ' + formatWorkDurationCompact(sess.approvedDurationMs) + ' công cho ' + st.name + '!', 'success');
+    }
+
+    function adjustAndApproveStaffSession(staffId, sessionId) {
+      if (!isAdminAuthenticated()) return;
+      const inp = document.getElementById('adjustMins_' + staffId + '_' + sessionId);
+      const minsVal = inp ? parseInt(inp.value, 10) : NaN;
+      approveStaffWorkSession(staffId, sessionId, minsVal);
+    }
+
+    function rejectStaffWorkSession(staffId, sessionId) {
+      if (!isAdminAuthenticated()) return;
+      const st = state.staffAccounts.find(function(s) { return s.id === staffId; });
+      if (!st || !Array.isArray(st.workSessions)) return;
+      const sess = st.workSessions.find(function(item) { return item.id === sessionId; });
+      if (!sess) return;
+
+      sess.status = 'rejected';
+      sess.approvedDurationMs = 0;
+      sess.reviewedBy = state.loggedInAdmin || 'Admin';
+      sess.reviewedAt = new Date().toISOString();
+      sess.reviewNote = 'Từ chối tính công (nghi treo máy / không hợp lệ)';
+
+      saveAppState();
+      renderAdminStaffWorkHoursSummary();
+      renderAdminStaffShiftApprovalList();
+      showToast('Đã từ chối tính công ca làm việc của ' + st.name + '.', 'info');
+    }
+
+    function deleteStaffWorkSession(staffId, sessionId) {
+      if (!isAdminAuthenticated()) return;
+      const st = state.staffAccounts.find(function(s) { return s.id === staffId; });
+      if (!st || !Array.isArray(st.workSessions)) return;
+      st.workSessions = st.workSessions.filter(function(item) { return item.id !== sessionId; });
+      saveAppState();
+      renderAdminStaffWorkHoursSummary();
+      renderAdminStaffShiftApprovalList();
+      showToast('Đã xóa bản ghi ca làm việc.', 'info');
+    }
+
     function renderAdminStaffAccountsGrid() {
       if (!isAdminAuthenticated()) return;
       const grid = document.getElementById('adminStaffAccountsGrid');
@@ -3903,9 +4277,15 @@
 
       grid.innerHTML = state.staffAccounts.map(function(st) {
         const isOn = Boolean(st.isOnline);
-        const timeInfo = st.lastLoginAt
-          ? ('Đăng nhập gần nhất: ' + new Date(st.lastLoginAt).toLocaleString('vi-VN'))
-          : 'Chưa ghi nhận lượt đăng nhập';
+        const activeMs = getStaffActiveSessionMs(st);
+        const liveTimerHtml = isOn
+          ? '<span id="staffLiveTimer_' + st.id + '" class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10.5px] font-mono font-extrabold">⏱️ Đã online: ' + formatWorkDurationDetailed(activeMs) + '</span>'
+          : '';
+        const timeInfo = isOn
+          ? ('Vào ca lúc ' + new Date(st.lastLoginAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' • Đã xử lý ' + Number(st.activeShiftActionsCount || 0) + ' đơn')
+          : (st.lastSeenAt
+            ? ('Đăng xuất gần nhất: ' + new Date(st.lastSeenAt).toLocaleString('vi-VN'))
+            : 'Chưa ghi nhận lượt đăng nhập');
 
         return (
           '<form onsubmit="saveStaffAccountConfig(event, \'' + st.id + '\')" class="p-3.5 rounded-2xl border ' +
@@ -3913,8 +4293,11 @@
               ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50/40 dark:bg-emerald-950/20'
               : 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50') +
             ' space-y-2.5">' +
-            '<div class="flex items-center justify-between gap-2">' +
-              '<span class="px-2 py-0.5 rounded-md bg-blue-600 text-white text-[10px] font-extrabold">' + st.code + '</span>' +
+            '<div class="flex items-center justify-between gap-2 flex-wrap">' +
+              '<div class="flex items-center gap-1.5">' +
+                '<span class="px-2 py-0.5 rounded-md bg-blue-600 text-white text-[10px] font-extrabold">' + st.code + '</span>' +
+                liveTimerHtml +
+              '</div>' +
               (isOn
                 ? '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 text-[10.5px] font-extrabold"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>Đang Online</span>'
                 : '<span class="px-2.5 py-0.5 rounded-full bg-slate-200/80 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-[10.5px] font-bold">● Offline</span>') +
@@ -3952,6 +4335,8 @@
       st.phone = newPhone;
       saveAppState();
       renderAdminStaffAccountsGrid();
+      renderAdminStaffWorkHoursSummary();
+      renderAdminStaffShiftApprovalList();
       showToast('Đã cập nhật thông tin tài khoản ' + st.code + '!', 'success');
     }
 
@@ -4078,6 +4463,43 @@
       renderMemberLookupResult();
     }
 
+    function startEditTierPerk(tierKey, index) {
+      if (!isAdminAuthenticated()) return;
+      state.editingTierPerk = { tierKey: tierKey, index: index };
+      renderAdminTierPerksEditor();
+      setTimeout(function() {
+        const inp = document.getElementById('editTierPerkInput_' + tierKey + '_' + index);
+        if (inp) {
+          inp.focus();
+          inp.select();
+        }
+      }, 20);
+    }
+
+    function cancelEditTierPerk() {
+      state.editingTierPerk = null;
+      renderAdminTierPerksEditor();
+    }
+
+    function saveEditedTierPerk(tierKey, index) {
+      if (!isAdminAuthenticated()) return;
+      if (!state.tierPerks || !Array.isArray(state.tierPerks[tierKey])) return;
+      const inp = document.getElementById('editTierPerkInput_' + tierKey + '_' + index);
+      const updatedText = (inp ? inp.value : '').trim();
+      if (!updatedText) {
+        showToast('Nội dung ưu đãi không được để trống!', 'warning');
+        return;
+      }
+
+      state.tierPerks[tierKey][index] = updatedText;
+      state.editingTierPerk = null;
+      saveAppState();
+      renderAdminTierPerksEditor();
+      renderMemberLookupResult();
+      renderMemberTierBenefitsBoard();
+      showToast('Đã cập nhật nội dung ưu đãi!', 'success');
+    }
+
     function renderAdminTierPerksEditor() {
       if (!isAdminAuthenticated()) return;
       const grid = document.getElementById('adminTierPerksGrid');
@@ -4087,10 +4509,30 @@
         const perks = (state.tierPerks && Array.isArray(state.tierPerks[def.key])) ? state.tierPerks[def.key] : [];
         const itemsHtml = perks.length > 0
           ? perks.map(function(p, idx) {
+              const isEditing = state.editingTierPerk &&
+                state.editingTierPerk.tierKey === def.key &&
+                state.editingTierPerk.index === idx;
+
+              if (isEditing) {
+                const safeValue = String(p).replace(/"/g, '&quot;');
+                return (
+                  '<li class="p-2 rounded-xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 space-y-1.5">' +
+                    '<input id="editTierPerkInput_' + def.key + '_' + idx + '" type="text" value="' + safeValue + '" onkeydown="if(event.key===\'Enter\'){event.preventDefault();saveEditedTierPerk(\'' + def.key + '\',' + idx + ');}else if(event.key===\'Escape\'){cancelEditTierPerk();}" class="w-full px-2.5 py-1.5 rounded-lg border border-amber-400 dark:border-amber-600 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none" />' +
+                    '<div class="flex items-center justify-end gap-1.5">' +
+                      '<button type="button" onclick="cancelEditTierPerk()" class="px-2 py-1 rounded-md bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[10.5px] font-bold cursor-pointer">Hủy</button>' +
+                      '<button type="button" onclick="saveEditedTierPerk(\'' + def.key + '\', ' + idx + ')" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[10.5px] font-extrabold cursor-pointer">💾 Lưu</button>' +
+                    '</div>' +
+                  '</li>'
+                );
+              }
+
               return (
                 '<li class="flex items-start justify-between gap-2 text-xs p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700">' +
-                  '<span class="text-slate-800 dark:text-slate-200">✓ ' + p + '</span>' +
-                  '<button type="button" onclick="removeTierPerk(\'' + def.key + '\', ' + idx + ')" class="text-red-500 hover:underline text-[11px] font-bold shrink-0 cursor-pointer">Xóa</button>' +
+                  '<span class="text-slate-800 dark:text-slate-200 flex-1">✓ ' + p + '</span>' +
+                  '<div class="flex items-center gap-2 shrink-0">' +
+                    '<button type="button" onclick="startEditTierPerk(\'' + def.key + '\', ' + idx + ')" class="text-blue-600 dark:text-blue-400 hover:underline text-[11px] font-bold cursor-pointer">Sửa</button>' +
+                    '<button type="button" onclick="removeTierPerk(\'' + def.key + '\', ' + idx + ')" class="text-red-500 hover:underline text-[11px] font-bold cursor-pointer">Xóa</button>' +
+                  '</div>' +
                 '</li>'
               );
             }).join('')
@@ -4119,6 +4561,7 @@
       state.tierPerks = state.tierPerks || {};
       state.tierPerks[tierKey] = state.tierPerks[tierKey] || [];
       state.tierPerks[tierKey].push(perkText);
+      state.editingTierPerk = null;
 
       saveAppState();
       if (perkInput) perkInput.value = '';
@@ -4132,6 +4575,9 @@
       if (!isAdminAuthenticated()) return;
       if (!state.tierPerks || !Array.isArray(state.tierPerks[tierKey])) return;
       state.tierPerks[tierKey].splice(index, 1);
+      if (state.editingTierPerk && state.editingTierPerk.tierKey === tierKey && state.editingTierPerk.index === index) {
+        state.editingTierPerk = null;
+      }
       saveAppState();
       renderAdminTierPerksEditor();
       renderMemberLookupResult();
@@ -4149,55 +4595,6 @@
       document.getElementById('adminAccountNumber').value = s.accountNumber || '';
       document.getElementById('adminAccountHolder').value = s.accountHolder || '';
       document.getElementById('adminQrPreviewBox').innerHTML = renderQrVisualHtml(s);
-    }
-
-    function syncSmsGatewayStatusUI() {
-      const badge = document.getElementById('smsGatewayStatusBadge');
-      const textarea = document.getElementById('adminFirebaseConfigInput');
-      let savedRaw = '';
-      try { savedRaw = localStorage.getItem(FIREBASE_SMS_CONFIG_KEY) || ''; } catch (e) {}
-      if (textarea && savedRaw && !textarea.value) {
-        textarea.value = savedRaw;
-      }
-      if (badge) {
-        if (savedRaw) {
-          badge.textContent = '✓ Đã cấu hình SMS SIM';
-          badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 shrink-0';
-        } else {
-          badge.textContent = 'Chưa cấu hình SMS';
-          badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 shrink-0';
-        }
-      }
-    }
-    window.syncSmsGatewayStatusUI = syncSmsGatewayStatusUI;
-
-    function handleSaveFirebaseSmsConfig(event) {
-      event.preventDefault();
-      if (!isAdminAuthenticated()) return;
-      const raw = document.getElementById('adminFirebaseConfigInput').value.trim();
-      try {
-        const parsed = JSON.parse(raw);
-        if (!parsed.apiKey || !parsed.authDomain) {
-          showToast('JSON thiếu apiKey hoặc authDomain của Firebase!', 'error');
-          return;
-        }
-        localStorage.setItem(FIREBASE_SMS_CONFIG_KEY, JSON.stringify(parsed));
-        if (window.RealSimSmsOtpService) {
-          window.RealSimSmsOtpService.init();
-        }
-        syncSmsGatewayStatusUI();
-        showToast('Đã lưu cấu hình gửi OTP SMS về SIM!', 'success');
-      } catch (err) {
-        showToast('Định dạng JSON firebaseConfig không hợp lệ!', 'error');
-      }
-    }
-
-    function clearFirebaseSmsConfig() {
-      if (!isAdminAuthenticated()) return;
-      try { localStorage.removeItem(FIREBASE_SMS_CONFIG_KEY); } catch (e) {}
-      document.getElementById('adminFirebaseConfigInput').value = '';
-      syncSmsGatewayStatusUI();
-      showToast('Đã xóa cấu hình SMS SIM.', 'info');
     }
 
     function handleQrFileUpload(event) {
@@ -4426,11 +4823,77 @@
       renderAdminToppingsTable();
     }
 
+    function setupRealtimeCloudSync() {
+      let lastSyncedData = localStorage.getItem(STORAGE_KEY) || '';
+      let isPulling = false;
+
+      function refreshAllScreens() {
+        try {
+          loadAppState();
+          applyAdminVisibility();
+          syncShopSettingsUI();
+          renderCustomerMenu();
+          renderMemberRegistrationCard();
+          renderMemberLookupResult();
+          renderMemberTierBenefitsBoard();
+          renderCustomerOrdersView();
+          renderOrdersAdminView();
+          renderAdminMembersView();
+          renderAdminDrinksTable();
+          renderAdminToppingsTable();
+          updateCartUI();
+        } catch (e) {}
+      }
+
+      async function syncFromFirebase() {
+        if (isPulling) return;
+        try {
+          const response = await fetch(CLOUD_URL);
+          const remoteData = await response.json();
+          if (remoteData && typeof remoteData === 'object') {
+            const remoteStr = JSON.stringify(remoteData);
+            if (remoteStr !== lastSyncedData) {
+              isPulling = true;
+              localStorage.setItem(STORAGE_KEY, remoteStr);
+              lastSyncedData = remoteStr;
+              refreshAllScreens();
+              isPulling = false;
+            }
+          }
+        } catch (err) {
+          isPulling = false;
+        }
+      }
+
+      async function syncToFirebase() {
+        if (isPulling) return;
+        const localStr = localStorage.getItem(STORAGE_KEY);
+        if (localStr && localStr !== lastSyncedData) {
+          lastSyncedData = localStr;
+          try {
+            await fetch(CLOUD_URL, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: localStr
+            });
+          } catch (err) {}
+        }
+      }
+
+      setTimeout(async function() {
+        await syncFromFirebase();
+        await syncToFirebase();
+        setInterval(function() {
+          syncToFirebase();
+          syncFromFirebase();
+        }, 1500);
+      }, 1000);
+    }
+
     window.addEventListener('DOMContentLoaded', function() {
       loadAppState();
       applyAdminVisibility();
       syncShopSettingsUI();
-      syncSmsGatewayStatusUI();
       renderCustomerMenu();
       renderMemberRegistrationCard();
       renderMemberLookupResult();
@@ -4442,87 +4905,9 @@
       renderAdminToppingsTable();
       updateCartUI();
       restoreCustomerSessionOnStartup();
+      setupRealtimeCloudSync();
+      setInterval(updateLiveStaffTimers, 1000);
     });
   </script>
-<script>
-(function() {
-    const CLOUD_URL = "https://webkhachdathang-default-rtdb" + ".asia-southeast1.firebasedatabase.app/drink_ko_tea_clean_v5.json";
-  const KEY = 'drink_ko_tea_clean_v5';
-  let lastSyncedData = "";
-  let isPulling = false;
-
-  // Hàm vẽ lại toàn bộ giao diện trên màn hình
-  function refreshAllScreens() {
-    try {
-      if (typeof loadAppState === 'function') loadAppState();
-      if (typeof applyAdminVisibility === 'function') applyAdminVisibility();
-      if (typeof syncShopSettingsUI === 'function') syncShopSettingsUI();
-      if (typeof renderCustomerMenu === 'function') renderCustomerMenu();
-      if (typeof renderMemberRegistrationCard === 'function') renderMemberRegistrationCard();
-      if (typeof renderMemberLookupResult === 'function') renderMemberLookupResult();
-      if (typeof renderMemberTierBenefitsBoard === 'function') renderMemberTierBenefitsBoard();
-      if (typeof renderCustomerOrdersView === 'function') renderCustomerOrdersView();
-      if (typeof renderOrdersAdminView === 'function') renderOrdersAdminView();
-      if (typeof renderAdminMembersView === 'function') renderAdminMembersView();
-      if (typeof renderAdminDrinksTable === 'function') renderAdminDrinksTable();
-      if (typeof renderAdminToppingsTable === 'function') renderAdminToppingsTable();
-      if (typeof updateCartUI === 'function') updateCartUI();
-    } catch (e) {
-      console.error("Lỗi vẽ lại giao diện:", e);
-    }
-  }
-
-  // 1. Kéo dữ liệu mới nhất từ Firebase về máy
-  async function syncFromFirebase() {
-    if (isPulling) return;
-    try {
-      const response = await fetch(CLOUD_URL);
-      const remoteData = await response.json();
-      
-      if (remoteData && typeof remoteData === 'object') {
-        const remoteStr = JSON.stringify(remoteData);
-        if (remoteStr !== lastSyncedData) {
-          isPulling = true;
-          localStorage.setItem(KEY, remoteStr);
-          lastSyncedData = remoteStr;
-          refreshAllScreens();
-          isPulling = false;
-        }
-      }
-    } catch (err) {
-      isPulling = false;
-      console.error("Lỗi nhận dữ liệu từ Firebase:", err);
-    }
-  }
-
-  // 2. Đẩy dữ liệu thay đổi từ máy lên Firebase
-  async function syncToFirebase() {
-    if (isPulling) return;
-    const localStr = localStorage.getItem(KEY);
-    if (localStr && localStr !== lastSyncedData) {
-      lastSyncedData = localStr;
-      try {
-        await fetch(CLOUD_URL, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: localStr
-        });
-      } catch (err) {
-        console.error("Lỗi gửi dữ liệu lên Firebase:", err);
-      }
-    }
-  }
-
-  // Chạy đồng bộ ngay sau khi web tải xong 1 giây và lặp lại mỗi 1.5 giây
-  setTimeout(async () => {
-    await syncFromFirebase();
-    await syncToFirebase();
-    setInterval(() => {
-      syncToFirebase();
-      syncFromFirebase();
-    }, 1500);
-  }, 1000);
-})();
-</script>
 </body>
 </html>
