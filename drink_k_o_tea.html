@@ -1,0 +1,3711 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Drink K - O Tea</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          keyframes: {
+            slideUp: {
+              '0%': { transform: 'translateY(16px)', opacity: '0' },
+              '100%': { transform: 'translateY(0)', opacity: '1' },
+            },
+            slideRight: {
+              '0%': { transform: 'translateX(100%)' },
+              '100%': { transform: 'translateX(0)' },
+            },
+            fadeIn: {
+              '0%': { opacity: '0', transform: 'scale(0.96)' },
+              '100%': { opacity: '1', transform: 'scale(1)' },
+            },
+            tabEnter: {
+              '0%': { opacity: '0', transform: 'translateY(12px) scale(0.99)' },
+              '100%': { opacity: '1', transform: 'translateY(0) scale(1)' },
+            },
+            shimmer: {
+              '0%': { transform: 'translateX(-130%) skewX(-20deg)' },
+              '100%': { transform: 'translateX(260%) skewX(-20deg)' },
+            }
+          },
+          animation: {
+            slideUp: 'slideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+            slideRight: 'slideRight 0.26s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+            fadeIn: 'fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+            tabEnter: 'tabEnter 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+            shimmer: 'shimmer 3.2s infinite ease-in-out',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+    html {
+      scroll-behavior: smooth;
+    }
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(16, 185, 129, 0.35);
+      border-radius: 9999px;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .card-hover-lift {
+      transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.26s ease, border-color 0.22s ease;
+    }
+    @media (hover: hover) {
+      .card-hover-lift:hover {
+        transform: translateY(-4px);
+      }
+    }
+    @media screen and (max-width: 640px) {
+      input[type="text"],
+      input[type="tel"],
+      input[type="number"],
+      select,
+      textarea {
+        font-size: 16px !important;
+      }
+    }
+    .pb-safe {
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+  </style>
+</head>
+<body class="relative bg-gradient-to-br from-emerald-50/75 via-amber-50/40 to-teal-50/70 dark:from-slate-950 dark:via-emerald-950/25 dark:to-slate-950 text-slate-800 dark:text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-emerald-200 selection:text-emerald-950 dark:selection:bg-emerald-800 dark:selection:text-emerald-100 overflow-x-hidden transition-colors duration-300">
+
+  <!-- Nền ánh sáng trang trí chiều sâu -->
+  <div class="fixed inset-0 pointer-events-none overflow-hidden -z-10">
+    <div class="absolute -top-28 -left-24 w-80 h-80 rounded-full bg-emerald-400/20 dark:bg-emerald-500/15 blur-3xl"></div>
+    <div class="absolute top-1/3 -right-24 w-96 h-96 rounded-full bg-amber-300/25 dark:bg-amber-500/10 blur-3xl"></div>
+    <div class="absolute -bottom-28 left-1/4 w-80 h-80 rounded-full bg-teal-400/20 dark:bg-teal-500/15 blur-3xl"></div>
+  </div>
+
+  <!-- Thanh trạng thái chỉ hiển thị khi Admin (admin01 / admin02) đăng nhập -->
+  <div id="adminSessionBanner" style="display:none;" class="hidden bg-slate-900 dark:bg-emerald-950 text-white px-4 py-2 text-xs border-b border-emerald-500/30">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="px-2 py-0.5 rounded-md bg-emerald-500/25 text-emerald-300 text-[10px] font-extrabold uppercase">Chế độ Quản Lý Quán</span>
+        <span class="text-slate-200">Đang đăng nhập: <strong id="adminSessionUsername" class="text-amber-300 font-mono"></strong></span>
+      </div>
+      <button
+        type="button"
+        onclick="logoutShopAdmin()"
+        class="px-3 py-1 rounded-lg bg-white/15 hover:bg-red-600 text-white font-bold text-[11px] transition cursor-pointer">
+        Đăng xuất quản lý
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 1. HEADER TỐI GIẢN & THANH CHUYỂN TAB                                 -->
+  <!-- ===================================================================== -->
+  <header class="bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-b border-emerald-200/70 dark:border-emerald-900/60 shadow-sm sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3">
+      <div class="flex items-center justify-between gap-2">
+        <!-- Góc trái trên cùng: Thương hiệu quán & Nút Tài Khoản Khách Đặt Nước -->
+        <div class="flex items-center gap-2 min-w-0 flex-1">
+          <div class="relative w-9 h-9 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-gradient-to-br from-emerald-500 via-teal-500 to-emerald-700 text-white flex items-center justify-center text-lg sm:text-xl shrink-0 shadow-md shadow-emerald-600/25">
+            🧋
+            <span class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-amber-400 border-2 border-white dark:border-slate-900"></span>
+          </div>
+          <div class="min-w-0 shrink">
+            <h1 id="headerShopName" class="text-xs sm:text-base font-extrabold bg-gradient-to-r from-emerald-800 via-teal-700 to-emerald-600 dark:from-emerald-300 dark:via-teal-200 dark:to-amber-200 bg-clip-text text-transparent truncate">Drink K - O Tea</h1>
+          </div>
+
+          <!-- Nút Tài khoản khách đặt nước ở góc trái trên cùng -->
+          <button
+            id="headerCustomerAccountBtn"
+            type="button"
+            onclick="handleHeaderAccountClick()"
+            class="ml-0.5 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-emerald-200/90 dark:border-emerald-800/80 bg-gradient-to-r from-emerald-50/90 to-teal-50/70 hover:from-emerald-100 hover:to-teal-100 dark:from-slate-800 dark:to-emerald-950/50 text-left shadow-2xs active:scale-95 transition-all cursor-pointer min-w-0 max-w-[140px] sm:max-w-[235px]">
+            <span id="headerAccountDot" class="w-2 h-2 rounded-full bg-slate-400 shrink-0"></span>
+            <div class="min-w-0">
+              <div id="headerAccountName" class="text-[11px] font-extrabold text-slate-900 dark:text-white truncate">Tài khoản</div>
+              <div id="headerAccountSub" class="text-[9.5px] sm:text-[10px] text-emerald-700/80 dark:text-emerald-300/80 truncate">Đăng nhập</div>
+            </div>
+          </button>
+        </div>
+
+        <!-- Nhóm nút chức năng bên phải -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button
+            id="themeToggleBtn"
+            type="button"
+            onclick="toggleDarkMode()"
+            title="Chuyển chế độ Sáng / Tối"
+            class="inline-flex items-center justify-center w-9 h-9 sm:w-auto sm:px-2.5 sm:py-2 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-amber-800 dark:text-amber-300 border border-amber-200/80 dark:border-slate-700 active:scale-95 transition cursor-pointer">
+            <span id="themeToggleIcon">🌙</span>
+            <span id="themeToggleText" class="hidden md:inline ml-1">Tối</span>
+          </button>
+
+          <button
+            type="button"
+            onclick="openCartDrawer()"
+            class="relative overflow-hidden group inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-600 active:scale-95 text-white shadow-md shadow-emerald-600/25 transition-all cursor-pointer">
+            <span>🛒</span>
+            <span class="hidden sm:inline">Giỏ</span>
+            <span id="headerCartBadge" class="px-1.5 py-0.2 rounded-full text-[10.5px] font-extrabold bg-amber-300 text-slate-950">0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Thanh Tabs Desktop -->
+      <nav class="hidden sm:flex mt-2.5 pt-2.5 border-t border-emerald-100/80 dark:border-slate-800 items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <button
+          id="navTab_order"
+          type="button"
+          onclick="switchMainView('order')"
+          class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-sm shadow-emerald-600/25 transition-all duration-200 shrink-0 cursor-pointer">
+          🥤 Đặt Món
+        </button>
+        <button
+          id="navTab_member"
+          type="button"
+          onclick="switchMainView('member')"
+          class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-emerald-50 dark:hover:bg-slate-800 transition-all duration-200 shrink-0 cursor-pointer">
+          💳 Thẻ Thành Viên & Điểm
+        </button>
+        <button
+          id="navTab_deliveries"
+          type="button"
+          style="display:none;"
+          onclick="switchMainView('deliveries')"
+          class="hidden px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-emerald-50 dark:hover:bg-slate-800 transition-all duration-200 shrink-0 items-center gap-1.5 cursor-pointer">
+          <span>🛵 Đơn Hàng</span>
+          <span id="pendingOrderPill" class="px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bg-amber-400/25 text-amber-800 dark:text-amber-200">0</span>
+        </button>
+        <button
+          id="navTab_adminMembers"
+          type="button"
+          style="display:none;"
+          onclick="switchMainView('adminMembers')"
+          class="hidden px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-emerald-50 dark:hover:bg-slate-800 transition-all duration-200 shrink-0 items-center gap-1.5 cursor-pointer">
+          <span>🪪 Duyệt Thành Viên & Ưu Đãi</span>
+          <span id="pendingMemberPill" class="px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bg-blue-500/20 text-blue-700 dark:text-blue-200">0</span>
+        </button>
+        <button
+          id="navTab_adminMenu"
+          type="button"
+          style="display:none;"
+          onclick="switchMainView('adminMenu')"
+          class="hidden px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-emerald-50 dark:hover:bg-slate-800 transition-all duration-200 shrink-0 cursor-pointer">
+          ⚙️ Menu & QR
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- 2. NỘI DUNG CHÍNH                                                     -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-5 pb-36 sm:pb-24">
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: ĐẶT MÓN (KHÁCH HÀNG)                                         -->
+    <!-- =================================================================== -->
+    <section id="view_order" class="space-y-4 sm:space-y-5 animate-tabEnter">
+      <!-- Banner Ưu Đãi Tích Điểm & Thẻ Thành Viên -->
+      <div class="relative overflow-hidden rounded-2xl sm:rounded-3xl bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-700 text-white p-4 sm:p-6 shadow-lg shadow-emerald-700/20 border border-emerald-400/30">
+        <div class="absolute -right-10 -top-10 w-44 h-44 rounded-full bg-amber-300/20 blur-2xl pointer-events-none"></div>
+        <div class="absolute left-1/3 -bottom-12 w-52 h-52 rounded-full bg-white/10 blur-2xl pointer-events-none"></div>
+        <div class="absolute inset-0 w-1/3 h-full bg-gradient-to-r from-transparent via-white/15 to-transparent animate-shimmer pointer-events-none"></div>
+
+        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-3.5">
+          <div class="space-y-2 max-w-2xl">
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-400/25 border border-amber-300/40 text-amber-200 text-[10px] font-extrabold tracking-wide uppercase">
+              <span class="w-1.5 h-1.5 rounded-full bg-amber-300 animate-ping"></span>
+              <span>Đặc quyền thành viên Drink K - O Tea</span>
+            </div>
+            <h2 class="text-base sm:text-xl font-extrabold tracking-tight leading-snug">
+              Thưởng Thức Tươi Ngon — <span class="text-amber-300">Tích Điểm & Săn Voucher!</span>
+            </h2>
+            <div class="flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px] sm:text-xs">
+              <span class="px-2 py-1 rounded-xl bg-white/15 backdrop-blur-xs border border-white/20 font-bold">
+                🥤 Ly &lt; 30k: <strong class="text-amber-300">+1đ</strong>
+              </span>
+              <span class="px-2 py-1 rounded-xl bg-amber-400/25 backdrop-blur-xs border border-amber-300/40 font-bold">
+                👑 Ly ≥ 30k: <strong class="text-amber-200">+2đ</strong>
+              </span>
+              <span class="px-2 py-1 rounded-xl bg-white/10 border border-white/15 text-emerald-50 font-medium">
+                🎟️ Ví Voucher & Lên hạng
+              </span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onclick="switchMainView('member')"
+              class="w-full sm:w-auto px-4 py-2.5 rounded-xl sm:rounded-2xl bg-amber-400 hover:bg-amber-300 active:scale-95 text-slate-950 font-extrabold text-xs sm:text-sm shadow-md transition-all cursor-pointer">
+              💳 Thẻ thành viên & Điểm →
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Banner BXH Top Món Mua Nhiều Bên Quán -->
+      <div id="topDrinksBanner" class="relative overflow-hidden bg-gradient-to-br from-amber-50/90 via-white to-emerald-50/80 dark:from-slate-900 dark:via-slate-900 dark:to-emerald-950/40 rounded-2xl sm:rounded-3xl border border-amber-200/90 dark:border-amber-800/50 p-3.5 sm:p-5 shadow-sm space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center text-sm sm:text-base shadow-sm shrink-0">🏆</span>
+            <div>
+              <h2 class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">BXH Top Món Bán Chạy</h2>
+              <p class="text-[10.5px] sm:text-[11px] text-slate-500 dark:text-slate-400">Bấm vào thẻ để chọn nhanh</p>
+            </div>
+          </div>
+          <span id="topDrinksTotalBadge" class="px-2.5 py-1 rounded-full bg-amber-100 dark:bg-amber-950/80 border border-amber-200 dark:border-amber-800 text-[10.5px] font-extrabold text-amber-800 dark:text-amber-300 shrink-0">
+            0 ly đã đặt
+          </span>
+        </div>
+        <div id="topDrinksRankingList" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3"></div>
+      </div>
+
+      <!-- Thanh lọc danh mục & Tìm kiếm -->
+      <div class="bg-white/85 dark:bg-slate-900/90 backdrop-blur-md p-2.5 rounded-2xl border border-emerald-100 dark:border-slate-800 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div id="categoryFilterBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:pb-0"></div>
+
+        <div class="relative w-full sm:w-64 shrink-0">
+          <input
+            id="menuSearchInput"
+            type="text"
+            oninput="renderCustomerMenu()"
+            placeholder="Tìm tên đồ uống..."
+            class="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:border-emerald-500 transition" />
+          <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400 absolute left-3 top-2.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- Lưới danh sách đồ uống -->
+      <div id="customerMenuGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4"></div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: THẺ THÀNH VIÊN & TRA CỨU ĐIỂM (CHỈ ĐĂNG KÝ KHI ĐÃ ĐĂNG NHẬP) -->
+    <!-- =================================================================== -->
+    <section id="view_member" class="hidden space-y-5 animate-tabEnter">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Khung 1: Tra cứu thẻ bằng SĐT -->
+        <div class="bg-white/95 dark:bg-slate-900 rounded-3xl border border-emerald-100 dark:border-slate-800 p-5 shadow-xs space-y-3.5">
+          <div>
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[10px] font-extrabold uppercase mb-1">Tra cứu nhanh</span>
+            <h2 class="text-base font-extrabold text-slate-900 dark:text-white">🔍 Tra Cứu Điểm & Thẻ Thành Viên</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Nhập số điện thoại để xem điểm tích lũy, Ví Voucher và ưu đãi hạng thẻ.</p>
+          </div>
+
+          <form onsubmit="handleMemberLookupSubmit(event)" class="flex gap-2">
+            <input
+              id="memberLookupPhoneInput"
+              type="tel"
+              required
+              placeholder="Nhập số điện thoại của bạn..."
+              class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs sm:text-sm font-medium text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" />
+            <button
+              type="submit"
+              class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold text-xs sm:text-sm shadow-sm transition shrink-0 cursor-pointer">
+              Tra cứu
+            </button>
+          </form>
+        </div>
+
+        <!-- Khung 2: Đăng ký thẻ thành viên (Chỉ hiển thị form khi khách đã đăng nhập) -->
+        <div id="memberRegistrationCard" class="bg-gradient-to-br from-white via-emerald-50/40 to-amber-50/40 dark:from-slate-900 dark:via-slate-900 dark:to-emerald-950/30 rounded-3xl border border-amber-200/80 dark:border-slate-800 p-5 shadow-xs space-y-3.5">
+          <!-- Render động theo trạng thái đăng nhập tài khoản khách -->
+        </div>
+      </div>
+
+      <!-- Kết quả tra cứu thẻ thành viên -->
+      <div id="memberResultContainer"></div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 3 (SHOP - CHỈ HIỆN KHI ADMIN ĐĂNG NHẬP): ĐƠN HÀNG               -->
+    <!-- =================================================================== -->
+    <section id="view_deliveries" style="display:none;" class="hidden space-y-4 animate-tabEnter">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            <h3 class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">Khách Đặt Nước Đang Online</h3>
+          </div>
+          <span id="onlineCustomersCountBadge" class="px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold">0 khách online</span>
+        </div>
+        <div id="onlineCustomersShopList" class="flex flex-wrap gap-2 text-xs"></div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">🛵 Đơn Hàng Trực Tuyến</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Bấm "Giao hàng thành công" để cộng điểm tích lũy và cập nhật hạng thẻ cho khách.</p>
+          </div>
+          <select id="orderStatusFilter" onchange="renderOrdersAdminView()" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:border-emerald-500">
+            <option value="all">Tất cả đơn</option>
+            <option value="pending">Chờ giao</option>
+            <option value="completed">Đã giao</option>
+          </select>
+        </div>
+
+        <div id="ordersAdminContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 4 (SHOP - CHỈ HIỆN KHI ADMIN ĐĂNG NHẬP): DUYỆT THÀNH VIÊN       -->
+    <!-- =================================================================== -->
+    <section id="view_adminMembers" style="display:none;" class="hidden space-y-5 animate-tabEnter">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">🪪 Duyệt Đăng Ký Thẻ Thành Viên</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Duyệt thẻ để kích hoạt Ví Voucher và bảng tin ưu đãi cho khách.</p>
+          </div>
+          <select id="memberApprovalFilter" onchange="renderAdminMembersView()" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:outline-none focus:border-emerald-500">
+            <option value="all">Tất cả đăng ký</option>
+            <option value="pending">Chờ duyệt</option>
+            <option value="approved">Đã duyệt</option>
+          </select>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400">
+                <th class="py-2.5 px-3.5">Khách hàng</th>
+                <th class="py-2.5 px-3.5">Số điện thoại</th>
+                <th class="py-2.5 px-3.5 text-center">Điểm / Hạng</th>
+                <th class="py-2.5 px-3.5 text-center">Trạng thái thẻ</th>
+                <th class="py-2.5 px-3.5 text-right">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="adminMembersTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-3.5">
+          <div>
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">🎟️ Tặng Voucher Vào Ví Khách</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Admin chủ động tạo và gửi mã giảm giá vào Ví Voucher của thành viên đã duyệt.</p>
+          </div>
+          <form onsubmit="handleIssueVoucher(event)" class="space-y-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Chọn thành viên nhận *</label>
+              <select id="issueVoucherTargetSelect" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-slate-900 dark:text-white"></select>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Tên Voucher *</label>
+                <input id="issueVoucherTitle" type="text" required placeholder="VD: Giảm 15.000đ Tri Ân" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Số tiền giảm (VNĐ) *</label>
+                <input id="issueVoucherAmount" type="number" min="5000" step="5000" value="15000" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-900 dark:text-white" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Đơn tối thiểu (VNĐ)</label>
+                <input id="issueVoucherMinOrder" type="number" min="0" step="5000" value="30000" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Mã Code</label>
+                <input id="issueVoucherCode" type="text" placeholder="VD: TRIAN15K" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs uppercase font-mono text-slate-900 dark:text-white" />
+              </div>
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition cursor-pointer">
+              + Gửi Voucher vào ví khách
+            </button>
+          </form>
+        </div>
+
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-3.5">
+          <div>
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">📢 Đăng Cập Nhật Mới Cho Thành Viên</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Hiển thị trong mục Cập nhật mới & Ưu đãi trên thẻ thành viên đã duyệt.</p>
+          </div>
+          <form onsubmit="handleCreateShopUpdate(event)" class="space-y-2.5">
+            <div class="grid grid-cols-3 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Nhãn</label>
+                <input id="newUpdateBadge" type="text" value="ƯU ĐÃI MỚI" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs uppercase font-bold text-slate-900 dark:text-white" />
+              </div>
+              <div class="col-span-2">
+                <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Tiêu đề thông báo *</label>
+                <input id="newUpdateTitle" type="text" required placeholder="VD: Giảm 20% khung giờ vàng 14h-16h" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Nội dung chi tiết *</label>
+              <textarea id="newUpdateContent" rows="2" required placeholder="Mô tả ngắn gọn ưu đãi hoặc món mới..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white"></textarea>
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 dark:bg-blue-600 hover:bg-slate-800 dark:hover:bg-blue-700 text-white font-bold text-xs transition cursor-pointer">
+              + Đăng lên bảng tin thành viên
+            </button>
+          </form>
+
+          <div id="adminUpdatesList" class="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-1.5 max-h-36 overflow-y-auto"></div>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">👥 Danh Sách Tài Khoản Khách Hàng</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Chỉ Admin mới xem được • Hiển thị thời gian offline tính từ lần đặt món gần nhất.</p>
+          </div>
+          <span id="adminCustomerAccountsCountBadge" class="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-bold self-start sm:self-auto">0 tài khoản</span>
+        </div>
+        <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400">
+                <th class="py-2.5 px-3.5">Khách hàng</th>
+                <th class="py-2.5 px-3.5">Số điện thoại</th>
+                <th class="py-2.5 px-3.5">Địa chỉ giao</th>
+                <th class="py-2.5 px-3.5">Trạng thái / Thời gian off từ đơn gần nhất</th>
+                <th class="py-2.5 px-3.5 text-right">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="adminCustomerAccountsTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-3">
+        <h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">🏆 Bảng Xếp Hạng Điểm Tích Lũy</h3>
+        <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400">
+                <th class="py-2.5 px-3.5">Top</th>
+                <th class="py-2.5 px-3.5">Khách hàng</th>
+                <th class="py-2.5 px-3.5">SĐT</th>
+                <th class="py-2.5 px-3.5 text-center">Đơn / Ly</th>
+                <th class="py-2.5 px-3.5 text-right">Điểm & Hạng</th>
+              </tr>
+            </thead>
+            <tbody id="shopLoyaltyLeaderboardBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 5 (SHOP - CHỈ HIỆN KHI ADMIN ĐĂNG NHẬP): MENU & QR              -->
+    <!-- =================================================================== -->
+    <section id="view_adminMenu" style="display:none;" class="hidden space-y-5 animate-tabEnter">
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5">
+        <div class="flex flex-col lg:flex-row gap-5 items-start">
+          <div class="flex-1 space-y-3.5 w-full">
+            <div>
+              <h2 class="text-base font-extrabold text-slate-900 dark:text-white">🏦 Thông Tin Quán & Mã QR Ngân Hàng</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Hiển thị khi khách chọn thanh toán chuyển khoản QR.</p>
+            </div>
+
+            <form onsubmit="saveShopSettings(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Tên quán</label>
+                <input id="adminShopName" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-slate-900 dark:text-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Ngân hàng</label>
+                <input id="adminBankName" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-slate-900 dark:text-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Số tài khoản</label>
+                <input id="adminAccountNumber" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-slate-900 dark:text-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Chủ tài khoản</label>
+                <input id="adminAccountHolder" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium uppercase text-slate-900 dark:text-white" />
+              </div>
+              <div class="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div class="flex items-center gap-2.5">
+                  <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer transition">
+                    <span>📤 Tải ảnh QR</span>
+                    <input id="qrFileInput" type="file" accept="image/*" onchange="handleQrFileUpload(event)" class="hidden" />
+                  </label>
+                  <button type="button" onclick="resetDefaultQrImage()" class="text-xs text-slate-500 hover:text-slate-800 dark:hover:text-white underline cursor-pointer">
+                    QR mặc định
+                  </button>
+                </div>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition cursor-pointer">
+                  💾 Lưu cấu hình
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div class="w-full lg:w-48 bg-slate-50 dark:bg-slate-800/70 rounded-xl border border-slate-200 dark:border-slate-700 p-3 flex flex-col items-center text-center shrink-0">
+            <span class="text-[10px] font-bold uppercase text-slate-400 mb-1.5">Xem trước QR</span>
+            <div id="adminQrPreviewBox" class="w-32 h-32 rounded-lg bg-white border border-slate-200 p-1.5 flex items-center justify-center overflow-hidden"></div>
+            <p id="adminQrBankSummary" class="text-[11px] font-semibold text-slate-600 dark:text-slate-300 mt-1.5"></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900 dark:text-white">🥤 Danh Sách Đồ Uống</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Chỉnh giá Size M/L/XL, thêm món hoặc tích "Hết món".</p>
+          </div>
+          <button type="button" onclick="toggleAddDrinkForm()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shrink-0 cursor-pointer">
+            + Thêm món
+          </button>
+        </div>
+
+        <form id="addDrinkForm" onsubmit="createNewDrinkItem(event)" class="hidden bg-slate-50 dark:bg-slate-800/70 rounded-xl p-4 border border-slate-200 dark:border-slate-700 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            <input id="newDrinkName" type="text" required placeholder="Tên đồ uống *" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-white" />
+            <select id="newDrinkCategory" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-white">
+              <option value="Trà Trái Cây">Trà Trái Cây</option>
+              <option value="Trà Sữa">Trà Sữa</option>
+              <option value="Cà Phê & Đá Xay">Cà Phê & Đá Xay</option>
+              <option value="Nước Ép Tươi">Nước Ép Tươi</option>
+            </select>
+            <input id="newDrinkPrice" type="number" min="5000" step="1000" value="25000" required placeholder="Giá Size M *" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-bold text-slate-900 dark:text-white" />
+            <select id="newDrinkIcon" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-white">
+              <option value="🧋">🧋 Trà sữa</option>
+              <option value="🍑">🍑 Trà trái cây</option>
+              <option value="☕">☕ Cà phê</option>
+              <option value="🍊">🍊 Nước ép</option>
+              <option value="🧀">🧀 Kem cheese</option>
+              <option value="🍈">🍈 Trà mãng cầu</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <input id="newDrinkSizeL" type="number" min="0" step="1000" value="5000" placeholder="Phụ thu Size L" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-white" />
+            <input id="newDrinkSizeXL" type="number" min="0" step="1000" value="10000" placeholder="Phụ thu Size XL" class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-white" />
+            <input id="newDrinkDesc" type="text" placeholder="Mô tả ngắn..." class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-white" />
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+            <div class="flex items-center gap-2.5">
+              <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 hover:border-emerald-500 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer transition">
+                <span>📷 Chọn ảnh thực tế món</span>
+                <input id="newDrinkImageFile" type="file" accept="image/*" onchange="handleNewDrinkImageSelect(event)" class="hidden" />
+              </label>
+              <span id="newDrinkImageStatus" class="text-[11px] text-slate-500 dark:text-slate-400">Chưa chọn ảnh (dùng icon)</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="toggleAddDrinkForm()" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">Hủy</button>
+              <button type="submit" class="px-4 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer">Lưu món</button>
+            </div>
+          </div>
+        </form>
+
+        <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400">
+                <th class="py-2.5 px-3.5">Ảnh & Món nước</th>
+                <th class="py-2.5 px-3">Size M</th>
+                <th class="py-2.5 px-3">+ Size L</th>
+                <th class="py-2.5 px-3">+ Size XL</th>
+                <th class="py-2.5 px-3 text-center">Hết món</th>
+                <th class="py-2.5 px-3.5 text-right">Xóa</th>
+              </tr>
+            </thead>
+            <tbody id="adminDrinksTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900 dark:text-white">🧊 Danh Sách Topping</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Chỉnh giá tiền hoặc tích "Hết món" khi tạm hết topping.</p>
+          </div>
+          <form onsubmit="createNewTopping(event)" class="flex items-center gap-2">
+            <input id="newToppingName" type="text" required placeholder="Tên topping..." class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white w-36 sm:w-44" />
+            <input id="newToppingPrice" type="number" min="0" step="1000" value="5000" required class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-900 dark:text-white w-24" />
+            <button type="submit" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">+ Thêm</button>
+          </form>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-xl">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-[11px] font-bold uppercase text-slate-500 dark:text-slate-400">
+                <th class="py-2.5 px-3.5">Tên Topping</th>
+                <th class="py-2.5 px-3">Giá (VNĐ)</th>
+                <th class="py-2.5 px-3 text-center">Hết món</th>
+                <th class="py-2.5 px-3.5 text-right">Xóa</th>
+              </tr>
+            </thead>
+            <tbody id="adminToppingsTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- 3. THANH GIỎ HÀNG NỔI PHÍA TRÊN BOTTOM NAV TRÊN ĐIỆN THOẠI            -->
+  <!-- ===================================================================== -->
+  <div id="floatingCartBar" class="hidden fixed bottom-[68px] sm:bottom-4 inset-x-3 sm:inset-x-4 z-30 max-w-xl mx-auto animate-slideUp">
+    <button
+      type="button"
+      onclick="openCartDrawer()"
+      class="w-full bg-slate-900/95 dark:bg-emerald-950/95 backdrop-blur-md hover:bg-slate-800 text-white rounded-2xl px-3.5 py-2.5 sm:py-3 shadow-xl border border-emerald-500/40 flex items-center justify-between gap-2.5 active:scale-[0.99] transition cursor-pointer">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="px-2 py-1 rounded-lg bg-emerald-600 text-xs font-extrabold shrink-0" id="floatingCartCount">0</span>
+        <div class="text-left min-w-0">
+          <div class="text-xs font-extrabold truncate">Xem giỏ hàng & Thanh toán</div>
+          <div id="floatingCartPoints" class="text-[10.5px] text-amber-300 font-semibold">Tích +0 điểm</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="floatingCartTotal" class="text-sm font-extrabold text-emerald-300">0đ</span>
+        <span class="px-2.5 py-1.5 rounded-xl bg-emerald-600 text-xs font-bold">Đặt đơn →</span>
+      </div>
+    </button>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 3B. THANH ĐIỀU HƯỚNG DƯỚI ĐÁY MÀN HÌNH DÀNH RIÊNG CHO ĐIỆN THOẠI      -->
+  <!-- ===================================================================== -->
+  <nav id="mobileBottomNav" class="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-t border-emerald-200/80 dark:border-slate-800 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] pb-safe">
+    <div id="mobileBottomNavGrid" class="grid grid-cols-2 h-15">
+      <button
+        id="mobNav_order"
+        type="button"
+        onclick="switchMainView('order')"
+        class="flex flex-col items-center justify-center py-1.5 gap-0.5 text-emerald-600 dark:text-emerald-400 font-extrabold transition cursor-pointer">
+        <span class="text-lg leading-none">🥤</span>
+        <span class="text-[10px]">Đặt Món</span>
+      </button>
+      <button
+        id="mobNav_member"
+        type="button"
+        onclick="switchMainView('member')"
+        class="flex flex-col items-center justify-center py-1.5 gap-0.5 text-slate-500 dark:text-slate-400 font-bold transition cursor-pointer">
+        <span class="text-lg leading-none">💳</span>
+        <span class="text-[10px]">Thẻ & Điểm</span>
+      </button>
+      <button
+        id="mobNav_deliveries"
+        type="button"
+        style="display:none;"
+        onclick="switchMainView('deliveries')"
+        class="hidden relative flex-col items-center justify-center py-1.5 gap-0.5 text-slate-500 dark:text-slate-400 font-bold transition cursor-pointer">
+        <span class="text-lg leading-none">🛵</span>
+        <span class="text-[10px]">Đơn Hàng</span>
+        <span id="mobPendingOrderPill" class="absolute top-1 right-1/4 px-1.5 rounded-full text-[9px] font-extrabold bg-amber-400 text-slate-950">0</span>
+      </button>
+      <button
+        id="mobNav_adminMembers"
+        type="button"
+        style="display:none;"
+        onclick="switchMainView('adminMembers')"
+        class="hidden relative flex-col items-center justify-center py-1.5 gap-0.5 text-slate-500 dark:text-slate-400 font-bold transition cursor-pointer">
+        <span class="text-lg leading-none">🪪</span>
+        <span class="text-[10px]">Duyệt Thẻ</span>
+        <span id="mobPendingMemberPill" class="absolute top-1 right-1/4 px-1.5 rounded-full text-[9px] font-extrabold bg-blue-500 text-white">0</span>
+      </button>
+      <button
+        id="mobNav_adminMenu"
+        type="button"
+        style="display:none;"
+        onclick="switchMainView('adminMenu')"
+        class="hidden flex-col items-center justify-center py-1.5 gap-0.5 text-slate-500 dark:text-slate-400 font-bold transition cursor-pointer">
+        <span class="text-lg leading-none">⚙️</span>
+        <span class="text-[10px]">Menu & QR</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ===================================================================== -->
+  <!-- 4. MODAL TÙY CHỈNH LY NƯỚC (SIZE / ĐÁ / ĐƯỜNG / TOPPING / SỐ LƯỢNG)   -->
+  <!-- ===================================================================== -->
+  <div id="customizeDrinkModal" class="hidden fixed inset-0 bg-slate-950/65 backdrop-blur-xs z-40 flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeCustomizeModal()">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden animate-slideUp max-h-[90vh] flex flex-col" onclick="event.stopPropagation()">
+      <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div id="modalDrinkThumb" class="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-950 flex items-center justify-center text-2xl shrink-0 overflow-hidden">🧋</div>
+          <div class="min-w-0">
+            <h3 id="modalDrinkName" class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white truncate">Tên món</h3>
+            <p id="modalDrinkDesc" class="text-xs text-slate-500 dark:text-slate-400 truncate"></p>
+          </div>
+        </div>
+        <button type="button" onclick="closeCustomizeModal()" class="p-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-white cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 flex-1">
+        <div>
+          <span class="block text-xs font-extrabold uppercase text-slate-700 dark:text-slate-300 mb-2">1. Chọn Size</span>
+          <div id="modalSizeOptions" class="grid grid-cols-3 gap-2"></div>
+        </div>
+
+        <div>
+          <span class="block text-xs font-extrabold uppercase text-slate-700 dark:text-slate-300 mb-2">2. Mức Đá</span>
+          <div id="modalIceOptions" class="grid grid-cols-2 gap-2"></div>
+        </div>
+
+        <div>
+          <span class="block text-xs font-extrabold uppercase text-slate-700 dark:text-slate-300 mb-2">3. Mức Ngọt</span>
+          <div id="modalSugarOptions" class="grid grid-cols-2 gap-2"></div>
+        </div>
+
+        <div>
+          <span class="block text-xs font-extrabold uppercase text-slate-700 dark:text-slate-300 mb-2">4. Topping</span>
+          <div id="modalToppingOptions" class="space-y-1.5"></div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 bg-slate-50 dark:bg-slate-800/90 border-t border-slate-200/80 dark:border-slate-700 space-y-2.5 shrink-0 pb-safe">
+        <div class="flex items-center justify-between text-xs">
+          <span class="text-slate-500 dark:text-slate-400">Điểm tích lũy:</span>
+          <span id="modalPointPreviewText" class="font-bold text-amber-700 dark:text-amber-300">+1 điểm / ly</span>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <div class="flex items-center bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl p-1 shrink-0">
+            <button type="button" onclick="changeCustomQty(-1)" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 font-bold text-sm cursor-pointer">−</button>
+            <span id="modalDrinkQty" class="w-8 text-center text-xs font-extrabold">1</span>
+            <button type="button" onclick="changeCustomQty(1)" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 font-bold text-sm text-emerald-600 cursor-pointer">+</button>
+          </div>
+
+          <button
+            type="button"
+            onclick="addCustomizedDrinkToCart()"
+            class="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm flex items-center justify-between transition cursor-pointer">
+            <span>+ Thêm vào giỏ</span>
+            <span id="modalAddCartPrice">25.000đ</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 5. NGĂN KÉO GIỎ HÀNG (CART DRAWER)                                    -->
+  <!-- ===================================================================== -->
+  <div id="cartDrawerOverlay" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-40 flex justify-end" onclick="closeCartDrawer()">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md h-full shadow-2xl border-l border-slate-200 dark:border-slate-800 flex flex-col animate-slideRight" onclick="event.stopPropagation()">
+      <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">🛒 Giỏ Hàng</h3>
+          <p id="cartDrawerSubtitle" class="text-xs text-slate-500 dark:text-slate-400">0 ly</p>
+        </div>
+        <button type="button" onclick="closeCartDrawer()" class="p-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-white cursor-pointer">✕</button>
+      </div>
+
+      <div id="cartItemsList" class="flex-1 overflow-y-auto p-4 space-y-2.5"></div>
+
+      <div class="p-4 bg-slate-50 dark:bg-slate-800/90 border-t border-slate-200 dark:border-slate-700 space-y-2.5 shrink-0">
+        <div class="space-y-1 text-xs">
+          <div class="flex justify-between text-slate-600 dark:text-slate-300">
+            <span>Số lượng:</span>
+            <span id="cartTotalCupsText" class="font-bold">0 ly</span>
+          </div>
+          <div class="flex justify-between text-amber-700 dark:text-amber-300">
+            <span>Điểm dự kiến:</span>
+            <span id="cartTotalPointsText" class="font-bold">+0 điểm</span>
+          </div>
+          <div class="pt-1.5 border-t border-slate-200 dark:border-slate-700 flex justify-between items-center">
+            <span class="text-xs font-bold text-slate-900 dark:text-white">Tạm tính:</span>
+            <span id="cartTotalAmountText" class="text-base font-extrabold text-emerald-600 dark:text-emerald-400">0đ</span>
+          </div>
+        </div>
+
+        <button
+          id="proceedCheckoutBtn"
+          type="button"
+          onclick="openCheckoutModal()"
+          class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-extrabold text-xs sm:text-sm transition cursor-pointer">
+          Tiếp tục đặt hàng →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 6. MODAL THANH TOÁN & ÁP DỤNG VOUCHER THÀNH VIÊN                      -->
+  <!-- ===================================================================== -->
+  <div id="checkoutModal" class="hidden fixed inset-0 bg-slate-950/65 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeCheckoutModal()">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden animate-slideUp max-h-[92vh] flex flex-col" onclick="event.stopPropagation()">
+      <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">Xác Nhận Đặt Nước</h3>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">Nhập SĐT để tích điểm & dùng Voucher thành viên</p>
+        </div>
+        <button type="button" onclick="closeCheckoutModal()" class="p-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 cursor-pointer">✕</button>
+      </div>
+
+      <form id="checkoutForm" onsubmit="submitCustomerOrder(event)" class="p-5 overflow-y-auto space-y-3.5 flex-1">
+        <div id="checkoutAccountBanner" class="hidden p-2.5 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 flex items-center justify-between gap-2 text-xs">
+          <div class="min-w-0">
+            <span class="font-bold text-emerald-800 dark:text-emerald-200 block truncate" id="checkoutAccountSummary">Tài khoản đặt nước</span>
+            <span class="text-[11px] text-emerald-700/80 dark:text-emerald-300/80" id="checkoutAddressModeHint"></span>
+          </div>
+          <button type="button" onclick="closeCheckoutModal(); openCustomerProfileModal();" class="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 underline shrink-0 cursor-pointer">Đổi địa chỉ</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Tên khách hàng *</label>
+            <input id="checkoutName" type="text" required placeholder="VD: Chị Lan Anh" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Số điện thoại *</label>
+            <input id="checkoutPhone" type="tel" required oninput="refreshCheckoutVoucherSuggestions()" placeholder="VD: 0909 123 456" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300">Địa chỉ giao hàng *</label>
+            <span id="checkoutAddressTypeBadge" class="text-[10.5px] font-semibold text-slate-500 dark:text-slate-400"></span>
+          </div>
+          <input id="checkoutAddress" type="text" required placeholder="Số nhà, tên đường, phường/quận..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Ghi chú</label>
+          <input id="checkoutNote" type="text" placeholder="VD: Giao giờ hành chính..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+
+        <!-- Áp dụng Voucher từ Ví Thành Viên -->
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold text-slate-700 dark:text-slate-300">🎟️ Mã Voucher giảm giá</span>
+            <span id="checkoutVoucherStatusText" class="text-[10.5px] font-semibold text-emerald-600 dark:text-emerald-400"></span>
+          </div>
+          <div class="flex gap-2">
+            <input
+              id="checkoutVoucherCodeInput"
+              type="text"
+              placeholder="Nhập mã hoặc chọn từ ví..."
+              class="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-mono uppercase text-slate-900 dark:text-white" />
+            <button
+              type="button"
+              onclick="applyCheckoutVoucherCode(document.getElementById('checkoutVoucherCodeInput').value)"
+              class="px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-emerald-600 text-white text-xs font-bold cursor-pointer">
+              Áp dụng
+            </button>
+          </div>
+          <div id="checkoutWalletVouchersList" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- Hình thức thanh toán -->
+        <div class="grid grid-cols-2 gap-2">
+          <label class="flex items-center gap-2 p-2.5 rounded-xl border border-emerald-500/70 bg-emerald-50/40 dark:bg-emerald-950/30 cursor-pointer">
+            <input type="radio" name="paymentMethod" value="qr" checked onchange="toggleQrPaymentBox()" class="text-emerald-600" />
+            <span class="text-xs font-bold">📲 Chuyển khoản QR</span>
+          </label>
+          <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 cursor-pointer">
+            <input type="radio" name="paymentMethod" value="cod" onchange="toggleQrPaymentBox()" class="text-emerald-600" />
+            <span class="text-xs font-bold">💵 Tiền mặt (COD)</span>
+          </label>
+        </div>
+
+        <!-- Khung QR -->
+        <div id="checkoutQrBox" class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 flex items-center gap-3.5">
+          <div id="checkoutQrImageWrapper" class="w-24 h-24 rounded-xl bg-white p-1.5 border border-slate-200 flex items-center justify-center shrink-0 overflow-hidden"></div>
+          <div class="space-y-0.5 min-w-0">
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">Số tiền thanh toán:</div>
+            <div id="checkoutQrAmount" class="text-lg font-extrabold text-emerald-600 dark:text-emerald-400">0đ</div>
+            <div id="checkoutBankInfo" class="text-[11px] font-bold text-slate-800 dark:text-slate-200 truncate"></div>
+            <div id="checkoutAccountNum" class="text-[11px] font-mono text-slate-600 dark:text-slate-300"></div>
+            <div id="checkoutAccountHolder" class="text-[10.5px] text-slate-500 dark:text-slate-400 truncate"></div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between text-xs pt-1">
+          <span class="text-slate-500 dark:text-slate-400">Điểm thưởng đơn này:</span>
+          <span id="checkoutEarnedPointsBadge" class="font-extrabold text-amber-700 dark:text-amber-300">+0 điểm</span>
+        </div>
+
+        <button
+          type="submit"
+          class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm transition cursor-pointer">
+          ✅ Xác nhận đặt đơn
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast thông báo -->
+  <div id="toastContainer" class="fixed top-20 right-4 z-50 space-y-2 pointer-events-none max-w-xs w-full"></div>
+
+  <!-- ===================================================================== -->
+  <!-- 7. MODAL HỎI TÀI KHOẢN KHI TRUY CẬP / ĐĂNG NHẬP / ĐĂNG KÝ ĐẶT NƯỚC    -->
+  <!-- ===================================================================== -->
+  <div id="customerAuthModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeCustomerAuthModal()">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden animate-slideUp max-h-[92vh] overflow-y-auto" onclick="event.stopPropagation()">
+      <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">🧋</span>
+          <div>
+            <h3 id="authModalTitle" class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">Chào mừng đến Drink K - O Tea</h3>
+            <p id="authModalSubtitle" class="text-[11px] text-slate-500 dark:text-slate-400">Tài khoản đặt nước nhanh (riêng biệt với Thẻ thành viên)</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeCustomerAuthModal()" class="p-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-white cursor-pointer">✕</button>
+      </div>
+
+      <!-- Bước 1: Hỏi khách đã có tài khoản chưa (Rồi / Chưa) -->
+      <div id="authStep_ask" class="p-5 space-y-4">
+        <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 text-center space-y-1">
+          <p class="text-sm font-extrabold text-slate-900 dark:text-white">Bạn đã có tài khoản đặt nước chưa?</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Đăng nhập để tự động lưu thông tin & đăng ký thẻ thành viên.</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            onclick="switchCustomerAuthStep('login')"
+            class="py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm shadow-xs transition cursor-pointer">
+            ✓ Rồi, đăng nhập
+          </button>
+          <button
+            type="button"
+            onclick="switchCustomerAuthStep('register')"
+            class="py-3 px-4 rounded-2xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white font-extrabold text-xs sm:text-sm border border-slate-700 transition cursor-pointer">
+            + Chưa, đăng ký
+          </button>
+        </div>
+
+        <div class="text-center">
+          <button type="button" onclick="closeCustomerAuthModal()" class="text-[11px] text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 underline cursor-pointer">
+            Bỏ qua, xem menu trước
+          </button>
+        </div>
+      </div>
+
+      <!-- Bước 2: Form Đăng nhập -->
+      <form id="authStep_login" onsubmit="handleCustomerLoginSubmit(event)" class="hidden p-5 space-y-3.5">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Tên của bạn *</label>
+          <input
+            id="loginCustNameInput"
+            type="text"
+            required
+            placeholder="Nhập tên đã đăng ký..."
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:border-emerald-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Số điện thoại *</label>
+          <input
+            id="loginCustPhoneInput"
+            type="text"
+            required
+            placeholder="Nhập số điện thoại..."
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:border-emerald-500" />
+        </div>
+
+        <div id="loginMismatchAlert" class="hidden p-3 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800/80 space-y-2">
+          <p class="text-xs font-bold text-red-700 dark:text-red-300">⚠️ Thông tin đăng nhập chưa khớp trên hệ thống!</p>
+          <button
+            type="button"
+            onclick="prefillRegisterFromLogin()"
+            class="w-full py-2 px-3 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold transition cursor-pointer">
+            Chưa có tài khoản? Đăng ký ngay →
+          </button>
+        </div>
+
+        <div class="pt-1 flex items-center gap-2">
+          <button
+            type="button"
+            onclick="switchCustomerAuthStep('ask')"
+            class="px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold cursor-pointer">
+            ← Quay lại
+          </button>
+          <button
+            type="submit"
+            class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm transition cursor-pointer">
+            Đăng nhập
+          </button>
+        </div>
+
+        <div class="text-center pt-1">
+          <button type="button" onclick="switchCustomerAuthStep('register')" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer">
+            Chưa có tài khoản? Đăng ký ngay
+          </button>
+        </div>
+      </form>
+
+      <!-- Bước 3: Form Đăng ký tài khoản đặt nước (Chỉ Tên & SĐT) -->
+      <form id="authStep_register" onsubmit="handleCustomerRegisterSubmit(event)" class="hidden p-5 space-y-3.5">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Tên hiển thị khi đặt nước *</label>
+          <input
+            id="regCustNameInput"
+            type="text"
+            required
+            placeholder="VD: Minh Anh"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:border-emerald-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Số điện thoại *</label>
+          <input
+            id="regCustPhoneInput"
+            type="tel"
+            required
+            placeholder="VD: 0909 123 456"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:border-emerald-500" />
+        </div>
+
+        <div class="pt-1 flex items-center gap-2">
+          <button
+            type="button"
+            onclick="switchCustomerAuthStep('ask')"
+            class="px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold cursor-pointer">
+            ← Quay lại
+          </button>
+          <button
+            type="submit"
+            class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm transition cursor-pointer">
+            Hoàn tất đăng ký
+          </button>
+        </div>
+
+        <div class="text-center pt-1">
+          <button type="button" onclick="switchCustomerAuthStep('login')" class="text-xs font-semibold text-slate-500 hover:text-emerald-600 underline cursor-pointer">
+            Đã có tài khoản? Quay lại đăng nhập
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 8. MODAL THÔNG TIN TÀI KHOẢN KHÁCH & CẬP NHẬT ĐỊA CHỈ GIAO HÀNG       -->
+  <!-- ===================================================================== -->
+  <div id="customerProfileModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeCustomerProfileModal()">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden animate-slideUp max-h-[92vh] overflow-y-auto" onclick="event.stopPropagation()">
+      <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <div>
+          <h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">👤 Tài Khoản Đặt Nước Của Bạn</h3>
+          <p class="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">● Đang trực tuyến • Đồng bộ trực tiếp với quán</p>
+        </div>
+        <button type="button" onclick="closeCustomerProfileModal()" class="p-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 dark:hover:text-white cursor-pointer">✕</button>
+      </div>
+
+      <form onsubmit="saveCustomerProfileAddress(event)" class="p-5 space-y-4">
+        <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between gap-3">
+          <div>
+            <div class="text-[11px] text-slate-400">Họ tên khách đặt</div>
+            <div id="profileModalName" class="text-sm font-extrabold text-slate-900 dark:text-white">--</div>
+          </div>
+          <div class="text-right">
+            <div class="text-[11px] text-slate-400">Số điện thoại</div>
+            <div id="profileModalPhone" class="text-sm font-mono font-bold text-emerald-600 dark:text-emerald-400">--</div>
+          </div>
+        </div>
+
+        <div class="space-y-2.5">
+          <label class="block text-xs font-extrabold text-slate-800 dark:text-slate-200">Cập nhật địa chỉ giao hàng</label>
+
+          <label class="flex items-start gap-2.5 p-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70 cursor-pointer">
+            <input type="radio" name="profileAddressMode" value="fixed" onchange="toggleProfileFixedAddressBox()" class="mt-0.5 text-emerald-600" />
+            <div class="flex-1 space-y-2">
+              <div>
+                <div class="text-xs font-extrabold text-slate-900 dark:text-white">1. Giao cố định</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">Lưu sẵn 1 địa chỉ quen thuộc, tự động điền mỗi khi đặt nước.</div>
+              </div>
+              <div id="profileFixedAddressInputWrap" class="hidden">
+                <input
+                  id="profileFixedAddressInput"
+                  type="text"
+                  placeholder="Nhập địa chỉ cố định (Số nhà, đường, quận...)"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500" />
+              </div>
+            </div>
+          </label>
+
+          <label class="flex items-start gap-2.5 p-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70 cursor-pointer">
+            <input type="radio" name="profileAddressMode" value="flexible" onchange="toggleProfileFixedAddressBox()" class="mt-0.5 text-emerald-600" />
+            <div>
+              <div class="text-xs font-extrabold text-slate-900 dark:text-white">2. Không cố định</div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400">Khách tự nhập địa chỉ giao hàng tùy theo vị trí lúc đặt món.</div>
+            </div>
+          </label>
+        </div>
+
+        <div class="pt-1 flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onclick="logoutCustomerAccount()"
+            class="px-3.5 py-2.5 rounded-xl bg-red-50 dark:bg-red-950/50 hover:bg-red-100 text-red-600 dark:text-red-300 text-xs font-bold cursor-pointer">
+            Đăng xuất
+          </button>
+          <button
+            type="submit"
+            class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm transition cursor-pointer">
+            💾 Lưu thông tin địa chỉ
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 9. LOGIC TOÀN BỘ ỨNG DỤNG                                             -->
+  <!-- ===================================================================== -->
+  <script>
+    const STORAGE_KEY = 'drink_ko_tea_v2';
+    const SESSION_ACCOUNT_KEY = 'drink_ko_tea_active_customer_id';
+    const ADMIN_SESSION_KEY = 'drink_ko_tea_admin_user';
+    const ADMIN_ACCOUNTS = {
+      admin01: '230626',
+      admin02: '230626'
+    };
+
+    const DEFAULT_MENU_ITEMS = [
+      {
+        id: 'drink_1',
+        name: 'Trà Đào Cam Sả',
+        category: 'Trà Trái Cây',
+        basePrice: 25000,
+        sizePrices: { M: 0, L: 5000, XL: 10000 },
+        isOutOfStock: false,
+        icon: '🍑',
+        imageUrl: '',
+        description: 'Trà đen ủ lạnh kết hợp đào miếng giòn ngọt, cam vàng tươi và sả thơm.'
+      },
+      {
+        id: 'drink_2',
+        name: 'Trà Sữa Trân Châu Đường Đen',
+        category: 'Trà Sữa',
+        basePrice: 32000,
+        sizePrices: { M: 0, L: 6000, XL: 12000 },
+        isOutOfStock: false,
+        icon: '🧋',
+        imageUrl: '',
+        description: 'Hồng trà sữa béo ngậy hòa quyện đường đen nấu thủ công thơm lừng.'
+      },
+      {
+        id: 'drink_3',
+        name: 'Trà Mãng Cầu Giã Tay',
+        category: 'Trà Trái Cây',
+        basePrice: 35000,
+        sizePrices: { M: 0, L: 5000, XL: 10000 },
+        isOutOfStock: false,
+        icon: '🍈',
+        imageUrl: '',
+        description: 'Mãng cầu xiêm tươi giã tay chua ngọt thanh mát, giải nhiệt tức thì.'
+      },
+      {
+        id: 'drink_4',
+        name: 'Cà Phê Sữa Đá Sài Gòn',
+        category: 'Cà Phê & Đá Xay',
+        basePrice: 22000,
+        sizePrices: { M: 0, L: 5000, XL: 8000 },
+        isOutOfStock: false,
+        icon: '☕',
+        imageUrl: '',
+        description: 'Cà phê phin đậm đà truyền thống pha cùng sữa đặc ngọt béo.'
+      },
+      {
+        id: 'drink_5',
+        name: 'Trà Oolong Kem Cheese',
+        category: 'Trà Sữa',
+        basePrice: 34000,
+        sizePrices: { M: 0, L: 6000, XL: 10000 },
+        isOutOfStock: false,
+        icon: '🧀',
+        imageUrl: '',
+        description: 'Trà Oolong rang thơm phủ lớp kem phô mai mặn béo mịn màng.'
+      },
+      {
+        id: 'drink_6',
+        name: 'Nước Ép Cam Tươi Nguyên Chất',
+        category: 'Nước Ép Tươi',
+        basePrice: 28000,
+        sizePrices: { M: 0, L: 7000, XL: 12000 },
+        isOutOfStock: false,
+        icon: '🍊',
+        imageUrl: '',
+        description: '100% cam sành tươi vắt nguyên chất giàu Vitamin C.'
+      }
+    ];
+
+    const DEFAULT_TOPPINGS = [
+      { id: 'top_1', name: 'Trân châu đường đen', price: 5000, isOutOfStock: false },
+      { id: 'top_2', name: 'Thạch dừa giòn', price: 4000, isOutOfStock: false },
+      { id: 'top_3', name: 'Kem cheese mặn', price: 8000, isOutOfStock: false },
+      { id: 'top_4', name: 'Đào miếng ngâm', price: 7000, isOutOfStock: false },
+      { id: 'top_5', name: 'Pudding trứng béo', price: 6000, isOutOfStock: false }
+    ];
+
+    const DEFAULT_SHOP_SETTINGS = {
+      shopName: 'Drink K - O Tea',
+      bankName: 'Vietcombank',
+      accountNumber: '1029384756',
+      accountHolder: 'NGUYEN VAN CHU QUAN',
+      qrImageData: ''
+    };
+
+    const DEFAULT_SHOP_UPDATES = [
+      {
+        id: 'upd_1',
+        badge: 'MÓN MỚI',
+        title: 'Ra mắt Trà Mãng Cầu Giã Tay Tươi 100%',
+        content: 'Nhân đôi điểm tích lũy (+2 điểm/ly) cho mọi đơn đặt Trà Mãng Cầu trong tuần này.',
+        createdAt: 'Hôm nay'
+      },
+      {
+        id: 'upd_2',
+        badge: 'LÊN HẠNG',
+        title: 'Đặc quyền Thẻ Bạc & Thẻ Vàng Drink K - O Tea',
+        content: 'Đạt 20 điểm lên Hạng Bạc nhận ngay Voucher 15k; đạt 50 điểm lên Hạng Vàng nhận Voucher 25k.',
+        createdAt: 'Ưu đãi tháng này'
+      }
+    ];
+
+    const ICE_OPTIONS = ['Đá bình thường', 'Ít đá', 'Không đá', 'Đá riêng'];
+    const SUGAR_OPTIONS = ['Ngọt vừa', 'Không ngọt', 'Ngọt', 'Ít ngọt'];
+
+    const state = {
+      loggedInAdmin: null,
+      isDarkMode: false,
+      activeView: 'order',
+      selectedCategory: 'Tất cả',
+      lookupPhone: '',
+      appliedVoucher: null,
+      pendingNewDrinkImage: '',
+      customerAccounts: [],
+      currentCustomerAccountId: null,
+      menuItems: [],
+      toppings: [],
+      shopSettings: { ...DEFAULT_SHOP_SETTINGS },
+      members: [],
+      shopUpdates: [],
+      orders: [],
+      cart: [],
+      customModal: {
+        drink: null,
+        size: 'M',
+        ice: 'Đá bình thường',
+        sugar: 'Ngọt vừa',
+        selectedToppingIds: [],
+        qty: 1
+      }
+    };
+
+    function isAdminAuthenticated() {
+      return Boolean(state.loggedInAdmin && ADMIN_ACCOUNTS[state.loggedInAdmin]);
+    }
+
+    function formatCurrency(amount) {
+      return Number(amount || 0).toLocaleString('vi-VN') + 'đ';
+    }
+
+    function normalizePhone(phone) {
+      return String(phone || '').replace(/\D/g, '');
+    }
+
+    function calculateCupLoyaltyPoints(unitPrice) {
+      return Number(unitPrice || 0) >= 30000 ? 2 : 1;
+    }
+
+    function showToast(message, type) {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+
+      const styles = {
+        success: 'bg-emerald-900/95 text-white border-emerald-500/50',
+        error: 'bg-red-900/95 text-white border-red-500/50',
+        warning: 'bg-amber-900/95 text-white border-amber-500/50',
+        info: 'bg-slate-900/95 text-white border-slate-700'
+      };
+      const icons = {
+        success: '✅',
+        error: '⚠️',
+        warning: '🔔',
+        info: '💬'
+      };
+
+      const toast = document.createElement('div');
+      toast.className = 'pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl backdrop-blur-md text-xs font-semibold flex items-start gap-2.5 animate-fadeIn ' + (styles[type] || styles.info);
+      toast.innerHTML = '<span class="text-sm leading-none">' + (icons[type] || '💬') + '</span><span class="leading-relaxed">' + message + '</span>';
+
+      container.appendChild(toast);
+      setTimeout(function() {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(-6px)';
+        toast.style.transition = 'all 0.25s ease';
+        setTimeout(function() { toast.remove(); }, 260);
+      }, 3200);
+    }
+
+    function loadAppState() {
+      let parsed = null;
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) parsed = JSON.parse(raw);
+      } catch (e) {
+        parsed = null;
+      }
+
+      state.menuItems = (parsed && Array.isArray(parsed.menuItems) && parsed.menuItems.length > 0)
+        ? parsed.menuItems
+        : JSON.parse(JSON.stringify(DEFAULT_MENU_ITEMS));
+
+      state.toppings = (parsed && Array.isArray(parsed.toppings) && parsed.toppings.length > 0)
+        ? parsed.toppings
+        : JSON.parse(JSON.stringify(DEFAULT_TOPPINGS));
+
+      state.shopSettings = (parsed && parsed.shopSettings)
+        ? Object.assign({}, DEFAULT_SHOP_SETTINGS, parsed.shopSettings)
+        : Object.assign({}, DEFAULT_SHOP_SETTINGS);
+
+      state.members = (parsed && Array.isArray(parsed.members)) ? parsed.members : [];
+      state.shopUpdates = (parsed && Array.isArray(parsed.shopUpdates))
+        ? parsed.shopUpdates
+        : JSON.parse(JSON.stringify(DEFAULT_SHOP_UPDATES));
+      state.orders = (parsed && Array.isArray(parsed.orders)) ? parsed.orders : [];
+      state.customerAccounts = (parsed && Array.isArray(parsed.customerAccounts)) ? parsed.customerAccounts : [];
+    }
+
+    function saveAppState() {
+      try {
+        const payload = {
+          menuItems: state.menuItems,
+          toppings: state.toppings,
+          shopSettings: state.shopSettings,
+          members: state.members,
+          shopUpdates: state.shopUpdates,
+          orders: state.orders,
+          customerAccounts: state.customerAccounts
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch (e) {
+        console.warn('Không thể lưu dữ liệu vào localStorage:', e);
+      }
+    }
+
+    function renderDrinkThumbHtml(item, fallbackSizeClass) {
+      if (item && item.imageUrl) {
+        return '<img src="' + item.imageUrl + '" alt="' + (item.name || 'Đồ uống') + '" class="w-full h-full object-cover" onerror="this.style.display=\'none\'" />';
+      }
+      return '<span class="' + (fallbackSizeClass || 'text-2xl') + ' select-none">' + ((item && item.icon) || '🧋') + '</span>';
+    }
+
+    function compressDrinkImageFile(file, callback) {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const maxDim = 640;
+          let width = img.width;
+          let height = img.height;
+          if (width > maxDim || height > maxDim) {
+            if (width > height) {
+              height = Math.round((height * maxDim) / width);
+              width = maxDim;
+            } else {
+              width = Math.round((width * maxDim) / height);
+              height = maxDim;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          callback(canvas.toDataURL('image/jpeg', 0.8));
+        };
+        img.onerror = function() {
+          callback(e.target.result || '');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function getTierInfo(rawPoints) {
+      const pts = Number(rawPoints || 0);
+      if (pts >= 50) {
+        return {
+          level: 3,
+          name: 'Hạng Vàng',
+          badge: '👑 THẺ VÀNG VIP',
+          cardBg: 'from-amber-500 via-orange-500 to-yellow-600',
+          nextName: 'Hạng tối đa',
+          remaining: 0,
+          progressPct: 100,
+          perks: [
+            'Nhận ngay Voucher 25.000đ khi lên Hạng Vàng',
+            'Tích điểm nhanh (+2đ cho mỗi ly từ 30.000đ)',
+            'Ưu tiên nhận các voucher đặc quyền từ Drink K - O Tea'
+          ]
+        };
+      }
+      if (pts >= 20) {
+        const pct = Math.min(100, Math.round(((pts - 20) / 30) * 100));
+        return {
+          level: 2,
+          name: 'Hạng Bạc',
+          badge: '🥈 THẺ BẠC',
+          cardBg: 'from-slate-600 via-slate-700 to-emerald-800',
+          nextName: 'Hạng Vàng (50đ)',
+          remaining: 50 - pts,
+          progressPct: pct,
+          perks: [
+            'Nhận ngay Voucher 15.000đ khi lên Hạng Bạc',
+            'Tích điểm nhanh (+2đ cho mỗi ly từ 30.000đ)',
+            'Nhận thông báo sớm các món mới & ưu đãi thành viên'
+          ]
+        };
+      }
+      const pct = Math.min(100, Math.round((pts / 20) * 100));
+      return {
+        level: 1,
+        name: 'Thành Viên Mới',
+        badge: '⭐ THẺ THÀNH VIÊN',
+        cardBg: 'from-emerald-600 via-teal-600 to-cyan-700',
+        nextName: 'Hạng Bạc (20đ)',
+        remaining: 20 - pts,
+        progressPct: pct,
+        perks: [
+          'Tích điểm tự động (+1đ/ly <30k, +2đ/ly ≥30k)',
+          'Mở khóa Ví Voucher nhận ưu đãi do quán gửi tặng',
+          'Đạt 20 điểm lên Hạng Bạc • Đạt 50 điểm lên Hạng Vàng'
+        ]
+      };
+    }
+
+    /**
+     * =========================================================================
+     * QUẢN LÝ TÀI KHOẢN KHÁCH ĐẶT NƯỚC
+     * =========================================================================
+     */
+    function getActiveCustomerAccount() {
+      if (!state.currentCustomerAccountId) return null;
+      return state.customerAccounts.find(function(a) {
+        return a.id === state.currentCustomerAccountId;
+      }) || null;
+    }
+
+    function updateHeaderAccountUI() {
+      const acc = getActiveCustomerAccount();
+      const dotEl = document.getElementById('headerAccountDot');
+      const nameEl = document.getElementById('headerAccountName');
+      const subEl = document.getElementById('headerAccountSub');
+
+      if (!nameEl || !subEl || !dotEl) return;
+
+      if (acc) {
+        dotEl.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0';
+        nameEl.textContent = acc.name;
+        const modeText = acc.addressMode === 'fixed'
+          ? ('📌 ' + (acc.fixedAddress || 'Cố định'))
+          : '✏️ Nhập địa chỉ';
+        subEl.textContent = modeText;
+      } else {
+        dotEl.className = 'w-2 h-2 rounded-full bg-slate-400 shrink-0';
+        nameEl.textContent = 'Tài khoản';
+        subEl.textContent = 'Đăng nhập / ĐK';
+      }
+    }
+
+    function handleHeaderAccountClick() {
+      const acc = getActiveCustomerAccount();
+      if (acc) {
+        openCustomerProfileModal();
+      } else {
+        openCustomerAuthModal('ask');
+      }
+    }
+
+    function openCustomerAuthModal(step) {
+      switchCustomerAuthStep(step || 'ask');
+      document.getElementById('customerAuthModal').classList.remove('hidden');
+    }
+
+    function closeCustomerAuthModal() {
+      document.getElementById('customerAuthModal').classList.add('hidden');
+    }
+
+    function switchCustomerAuthStep(step) {
+      const steps = ['ask', 'login', 'register'];
+      steps.forEach(function(s) {
+        const el = document.getElementById('authStep_' + s);
+        if (!el) return;
+        if (s === step) el.classList.remove('hidden');
+        else el.classList.add('hidden');
+      });
+
+      const titleEl = document.getElementById('authModalTitle');
+      const subEl = document.getElementById('authModalSubtitle');
+      const errEl = document.getElementById('loginMismatchAlert');
+      if (errEl) errEl.classList.add('hidden');
+
+      if (step === 'login') {
+        if (titleEl) titleEl.textContent = 'Đăng Nhập Tài Khoản';
+        if (subEl) subEl.textContent = 'Nhập đúng Tên và Số điện thoại đã đăng ký';
+      } else if (step === 'register') {
+        if (titleEl) titleEl.textContent = 'Đăng Ký Tài Khoản Đặt Nước';
+        if (subEl) subEl.textContent = 'Đăng ký để lưu địa chỉ giao & mở đăng ký thẻ thành viên';
+      } else {
+        if (titleEl) titleEl.textContent = 'Chào mừng đến ' + (state.shopSettings.shopName || 'Drink K - O Tea');
+        if (subEl) subEl.textContent = 'Tài khoản đặt nước nhanh (riêng biệt với Thẻ thành viên)';
+      }
+    }
+
+    function handleCustomerLoginSubmit(event) {
+      event.preventDefault();
+      const rawName = (document.getElementById('loginCustNameInput').value || '').trim().toLowerCase();
+      const rawCredential = (document.getElementById('loginCustPhoneInput').value || '').trim();
+      const errEl = document.getElementById('loginMismatchAlert');
+
+      // Kiểm tra tài khoản quản trị (admin01 / admin02 + pass 230626)
+      if (ADMIN_ACCOUNTS[rawName] && ADMIN_ACCOUNTS[rawName] === rawCredential) {
+        if (errEl) errEl.classList.add('hidden');
+        state.loggedInAdmin = rawName;
+        try {
+          sessionStorage.setItem(ADMIN_SESSION_KEY, rawName);
+        } catch (e) {}
+        closeCustomerAuthModal();
+        applyAdminAccessUI();
+        switchMainView('deliveries');
+        showToast('🔐 Xin chào ' + rawName + '! Đã mở khóa giao diện quản lý quán.', 'success');
+        return;
+      }
+
+      // Kiểm tra tài khoản khách đặt nước (Tên + SĐT)
+      const rawPhone = normalizePhone(rawCredential);
+      const matched = state.customerAccounts.find(function(acc) {
+        return String(acc.name || '').trim().toLowerCase() === rawName &&
+          normalizePhone(acc.phone) === rawPhone;
+      });
+
+      if (!matched) {
+        if (errEl) errEl.classList.remove('hidden');
+        return;
+      }
+
+      if (errEl) errEl.classList.add('hidden');
+      matched.isOnline = true;
+      matched.lastOnlineAt = new Date().toISOString();
+      state.currentCustomerAccountId = matched.id;
+      state.lookupPhone = matched.phone;
+
+      try {
+        localStorage.setItem(SESSION_ACCOUNT_KEY, matched.id);
+      } catch (e) {}
+
+      saveAppState();
+      updateHeaderAccountUI();
+      renderMemberRegistrationCard();
+      renderMemberLookupResult();
+      if (isAdminAuthenticated()) renderOnlineCustomersForShop();
+      closeCustomerAuthModal();
+      showToast('🟢 Xin chào ' + matched.name + '! Bạn đã đăng nhập & sẵn sàng đặt nước.', 'success');
+    }
+
+    function prefillRegisterFromLogin() {
+      const nameVal = document.getElementById('loginCustNameInput').value.trim();
+      const phoneVal = document.getElementById('loginCustPhoneInput').value.trim();
+      switchCustomerAuthStep('register');
+      if (nameVal) document.getElementById('regCustNameInput').value = nameVal;
+      if (phoneVal) document.getElementById('regCustPhoneInput').value = phoneVal;
+    }
+
+    function handleCustomerRegisterSubmit(event) {
+      event.preventDefault();
+      const name = document.getElementById('regCustNameInput').value.trim();
+      const phone = document.getElementById('regCustPhoneInput').value.trim();
+      const digits = normalizePhone(phone);
+
+      if (!name || digits.length < 8) {
+        showToast('Vui lòng nhập Tên và Số điện thoại hợp lệ!', 'error');
+        return;
+      }
+
+      let account = state.customerAccounts.find(function(a) {
+        return normalizePhone(a.phone) === digits;
+      });
+
+      if (account) {
+        account.name = name;
+        account.phone = phone;
+        account.isOnline = true;
+        account.lastOnlineAt = new Date().toISOString();
+      } else {
+        account = {
+          id: 'cust_' + digits + '_' + Date.now(),
+          name: name,
+          phone: phone,
+          addressMode: 'flexible',
+          fixedAddress: '',
+          isOnline: true,
+          lastOnlineAt: new Date().toISOString()
+        };
+        state.customerAccounts.unshift(account);
+      }
+
+      state.currentCustomerAccountId = account.id;
+      state.lookupPhone = account.phone;
+      try {
+        localStorage.setItem(SESSION_ACCOUNT_KEY, account.id);
+      } catch (e) {}
+
+      saveAppState();
+      updateHeaderAccountUI();
+      renderMemberRegistrationCard();
+      renderMemberLookupResult();
+      if (isAdminAuthenticated()) renderOnlineCustomersForShop();
+      closeCustomerAuthModal();
+      showToast('🟢 Đăng ký thành công! Bạn đã có thể đặt nước và đăng ký thẻ thành viên.', 'success');
+    }
+
+    function openCustomerProfileModal() {
+      const acc = getActiveCustomerAccount();
+      if (!acc) {
+        openCustomerAuthModal('ask');
+        return;
+      }
+
+      document.getElementById('profileModalName').textContent = acc.name;
+      document.getElementById('profileModalPhone').textContent = acc.phone;
+
+      const radios = document.querySelectorAll('input[name="profileAddressMode"]');
+      radios.forEach(function(r) {
+        r.checked = (r.value === (acc.addressMode || 'flexible'));
+      });
+
+      const fixedInput = document.getElementById('profileFixedAddressInput');
+      if (fixedInput) fixedInput.value = acc.fixedAddress || '';
+
+      toggleProfileFixedAddressBox();
+      document.getElementById('customerProfileModal').classList.remove('hidden');
+    }
+
+    function closeCustomerProfileModal() {
+      document.getElementById('customerProfileModal').classList.add('hidden');
+    }
+
+    function toggleProfileFixedAddressBox() {
+      const checked = document.querySelector('input[name="profileAddressMode"]:checked');
+      const mode = checked ? checked.value : 'flexible';
+      const wrap = document.getElementById('profileFixedAddressInputWrap');
+      if (wrap) {
+        if (mode === 'fixed') wrap.classList.remove('hidden');
+        else wrap.classList.add('hidden');
+      }
+    }
+
+    function saveCustomerProfileAddress(event) {
+      event.preventDefault();
+      const acc = getActiveCustomerAccount();
+      if (!acc) return;
+
+      const checked = document.querySelector('input[name="profileAddressMode"]:checked');
+      const mode = checked ? checked.value : 'flexible';
+      const fixedAddress = (document.getElementById('profileFixedAddressInput').value || '').trim();
+
+      if (mode === 'fixed' && !fixedAddress) {
+        showToast('Vui lòng nhập địa chỉ cố định của bạn!', 'warning');
+        return;
+      }
+
+      acc.addressMode = mode;
+      acc.fixedAddress = mode === 'fixed' ? fixedAddress : '';
+      saveAppState();
+      updateHeaderAccountUI();
+      if (isAdminAuthenticated()) renderOnlineCustomersForShop();
+      closeCustomerProfileModal();
+      showToast(
+        mode === 'fixed'
+          ? 'Đã lưu địa chỉ giao cố định!'
+          : 'Đã chuyển sang chế độ địa chỉ không cố định.',
+        'success'
+      );
+    }
+
+    function logoutCustomerAccount() {
+      const acc = getActiveCustomerAccount();
+      if (acc) {
+        acc.isOnline = false;
+        saveAppState();
+      }
+      state.currentCustomerAccountId = null;
+      try {
+        localStorage.removeItem(SESSION_ACCOUNT_KEY);
+      } catch (e) {}
+
+      updateHeaderAccountUI();
+      renderMemberRegistrationCard();
+      if (isAdminAuthenticated()) renderOnlineCustomersForShop();
+      closeCustomerProfileModal();
+      showToast('Đã đăng xuất tài khoản đặt nước.', 'info');
+    }
+
+    function renderOnlineCustomersForShop() {
+      if (!isAdminAuthenticated()) return;
+      const listEl = document.getElementById('onlineCustomersShopList');
+      const badgeEl = document.getElementById('onlineCustomersCountBadge');
+      if (!listEl) return;
+
+      const onlineList = state.customerAccounts.filter(function(a) { return a.isOnline; });
+      if (badgeEl) badgeEl.textContent = onlineList.length + ' khách online';
+
+      if (onlineList.length === 0) {
+        listEl.innerHTML = '<span class="text-slate-400 text-[11px]">Chưa có tài khoản khách đặt nước nào trực tuyến.</span>';
+        return;
+      }
+
+      listEl.innerHTML = onlineList.map(function(acc) {
+        const addrLabel = acc.addressMode === 'fixed'
+          ? ('Giao cố định: ' + (acc.fixedAddress || ''))
+          : 'Địa chỉ không cố định';
+        return (
+          '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-[11px] font-semibold">' +
+            '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>' +
+            '<strong>' + acc.name + '</strong> (' + acc.phone + ') • ' + addrLabel +
+          '</span>'
+        );
+      }).join('');
+    }
+
+    /**
+     * =========================================================================
+     * ĐIỀU HƯỚNG TAB, DARK MODE & KHÓA CHẶT CHỨC NĂNG QUẢN TRỊ KHI CHƯA LOGIN
+     * =========================================================================
+     */
+    function applyDarkModeUI(isDark) {
+      state.isDarkMode = Boolean(isDark);
+      const htmlEl = document.documentElement;
+      const iconEl = document.getElementById('themeToggleIcon');
+      const textEl = document.getElementById('themeToggleText');
+
+      if (state.isDarkMode) {
+        htmlEl.classList.add('dark');
+        if (iconEl) iconEl.textContent = '☀️';
+        if (textEl) textEl.textContent = 'Sáng';
+      } else {
+        htmlEl.classList.remove('dark');
+        if (iconEl) iconEl.textContent = '🌙';
+        if (textEl) textEl.textContent = 'Tối';
+      }
+    }
+
+    function toggleDarkMode() {
+      applyDarkModeUI(!state.isDarkMode);
+    }
+
+    function switchMainView(viewName) {
+      const isAdmin = isAdminAuthenticated();
+      if (!isAdmin && (viewName === 'deliveries' || viewName === 'adminMembers' || viewName === 'adminMenu')) {
+        viewName = 'order';
+      }
+      state.activeView = viewName;
+
+      const mobGrid = document.getElementById('mobileBottomNavGrid');
+      if (mobGrid) {
+        mobGrid.className = isAdmin ? 'grid grid-cols-5 h-15' : 'grid grid-cols-2 h-15';
+      }
+
+      const allViews = ['order', 'member', 'deliveries', 'adminMembers', 'adminMenu'];
+      allViews.forEach(function(v) {
+        const sec = document.getElementById('view_' + v);
+        const btn = document.getElementById('navTab_' + v);
+        const mobBtn = document.getElementById('mobNav_' + v);
+        if (!sec || !btn) return;
+
+        const isAdminTab = (v === 'deliveries' || v === 'adminMembers' || v === 'adminMenu');
+        if (!isAdmin && isAdminTab) {
+          sec.classList.add('hidden');
+          sec.style.display = 'none';
+          btn.classList.add('hidden');
+          btn.classList.remove('flex');
+          btn.style.display = 'none';
+          if (mobBtn) {
+            mobBtn.classList.add('hidden');
+            mobBtn.classList.remove('flex');
+            mobBtn.style.display = 'none';
+          }
+          return;
+        }
+
+        btn.classList.remove('hidden');
+        btn.style.display = '';
+        if (v === 'deliveries' || v === 'adminMembers') {
+          btn.classList.add('flex');
+        }
+        if (mobBtn) {
+          mobBtn.classList.remove('hidden');
+          mobBtn.classList.add('flex');
+          mobBtn.style.display = '';
+        }
+
+        if (v === viewName) {
+          sec.classList.remove('hidden');
+          sec.style.display = '';
+          sec.classList.remove('animate-tabEnter');
+          void sec.offsetWidth;
+          sec.classList.add('animate-tabEnter');
+          btn.className = 'px-3.5 py-2 rounded-xl text-xs font-extrabold bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-sm shadow-emerald-600/25 transition-all duration-200 shrink-0 flex items-center gap-1.5 cursor-pointer';
+          if (mobBtn) {
+            mobBtn.className = 'relative flex flex-col items-center justify-center py-1.5 gap-0.5 text-emerald-600 dark:text-emerald-400 font-extrabold transition cursor-pointer';
+          }
+        } else {
+          sec.classList.add('hidden');
+          sec.style.display = 'none';
+          btn.className = 'px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-emerald-50 dark:hover:bg-slate-800 transition-all duration-200 shrink-0 flex items-center gap-1.5 cursor-pointer';
+          if (mobBtn) {
+            mobBtn.className = 'relative flex flex-col items-center justify-center py-1.5 gap-0.5 text-slate-500 dark:text-slate-400 font-bold transition cursor-pointer';
+          }
+        }
+      });
+
+      if (viewName === 'member') {
+        renderMemberRegistrationCard();
+        renderMemberLookupResult();
+      }
+
+      updateCartUI();
+    }
+
+    function applyAdminAccessUI() {
+      const isAdmin = isAdminAuthenticated();
+      const banner = document.getElementById('adminSessionBanner');
+      const userEl = document.getElementById('adminSessionUsername');
+
+      if (isAdmin) {
+        if (banner) {
+          banner.classList.remove('hidden');
+          banner.style.display = '';
+        }
+        if (userEl) userEl.textContent = state.loggedInAdmin;
+        renderOrdersAdminView();
+        renderAdminMembersView();
+        renderAdminCustomerAccountsTable();
+        renderAdminDrinksTable();
+        renderAdminToppingsTable();
+      } else {
+        if (banner) {
+          banner.classList.add('hidden');
+          banner.style.display = 'none';
+        }
+        const ordersEl = document.getElementById('ordersAdminContainer');
+        const membersEl = document.getElementById('adminMembersTableBody');
+        const accountsEl = document.getElementById('adminCustomerAccountsTableBody');
+        const drinksEl = document.getElementById('adminDrinksTableBody');
+        const topsEl = document.getElementById('adminToppingsTableBody');
+        if (ordersEl) ordersEl.innerHTML = '';
+        if (membersEl) membersEl.innerHTML = '';
+        if (accountsEl) accountsEl.innerHTML = '';
+        if (drinksEl) drinksEl.innerHTML = '';
+        if (topsEl) topsEl.innerHTML = '';
+      }
+
+      switchMainView(state.activeView);
+    }
+
+    function logoutShopAdmin() {
+      state.loggedInAdmin = null;
+      try {
+        sessionStorage.removeItem(ADMIN_SESSION_KEY);
+      } catch (e) {}
+      applyAdminAccessUI();
+      showToast('Đã đăng xuất chế độ quản lý quán.', 'info');
+    }
+
+    /**
+     * =========================================================================
+     * BXH TOP MÓN MUA NHIỀU & MENU ĐẶT MÓN
+     * =========================================================================
+     */
+    function renderTopDrinksLeaderboard() {
+      const listEl = document.getElementById('topDrinksRankingList');
+      const totalBadge = document.getElementById('topDrinksTotalBadge');
+      if (!listEl) return;
+
+      const countMap = {};
+      let totalOrderedCups = 0;
+
+      state.orders.forEach(function(order) {
+        (order.items || []).forEach(function(it) {
+          const qty = Number(it.qty || 0);
+          totalOrderedCups += qty;
+          const key = it.drinkId || it.name;
+          if (!countMap[key]) {
+            countMap[key] = {
+              drinkId: it.drinkId,
+              name: it.name,
+              icon: it.icon || '🧋',
+              qty: 0
+            };
+          }
+          countMap[key].qty += qty;
+        });
+      });
+
+      if (totalBadge) {
+        totalBadge.textContent = totalOrderedCups + ' ly đã đặt';
+      }
+
+      let ranked = Object.values(countMap)
+        .sort(function(a, b) { return b.qty - a.qty; })
+        .slice(0, 3);
+
+      if (ranked.length === 0) {
+        ranked = state.menuItems.slice(0, 3).map(function(m) {
+          return {
+            drinkId: m.id,
+            name: m.name,
+            icon: m.icon || '🧋',
+            qty: 0,
+            isFeatured: true
+          };
+        });
+      }
+
+      const rankStyles = [
+        { medal: '🥇 TOP 1', border: 'border-amber-400/90 dark:border-amber-600/80 bg-gradient-to-r from-amber-100/90 via-amber-50 to-yellow-50 dark:from-amber-950/60 dark:via-slate-900 dark:to-amber-900/30 shadow-xs', pill: 'bg-gradient-to-r from-amber-500 to-orange-500 text-white' },
+        { medal: '🥈 TOP 2', border: 'border-slate-300/90 dark:border-slate-700 bg-gradient-to-r from-slate-100/90 to-white dark:from-slate-800/90 dark:to-slate-900', pill: 'bg-slate-700 text-white' },
+        { medal: '🥉 TOP 3', border: 'border-orange-300/80 dark:border-orange-800/70 bg-gradient-to-r from-orange-100/70 to-amber-50/50 dark:from-orange-950/40 dark:to-slate-900', pill: 'bg-orange-600 text-white' }
+      ];
+
+      listEl.innerHTML = ranked.map(function(entry, idx) {
+        const menuItem = state.menuItems.find(function(m) { return m.id === entry.drinkId || m.name === entry.name; });
+        const displayItem = menuItem || entry;
+        const st = rankStyles[idx] || rankStyles[2];
+        const canOrder = menuItem && !menuItem.isOutOfStock;
+        const statText = entry.isFeatured ? '✨ Món nổi bật' : ('🔥 ' + entry.qty + ' ly');
+
+        return (
+          '<div onclick="' + (canOrder ? 'openCustomizeDrinkModal(\'' + menuItem.id + '\')' : '') + '" class="card-hover-lift p-3 rounded-2xl border ' + st.border + ' flex items-center gap-3 ' +
+          (canOrder ? 'hover:border-emerald-500 hover:shadow-md cursor-pointer' : '') + '">' +
+            '<div class="w-12 h-12 rounded-xl bg-white dark:bg-slate-900 border border-white dark:border-slate-700 shadow-2xs flex items-center justify-center shrink-0 overflow-hidden">' +
+              renderDrinkThumbHtml(displayItem, 'text-2xl') +
+            '</div>' +
+            '<div class="min-w-0 flex-1">' +
+              '<div class="flex items-center gap-1.5">' +
+                '<span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold shadow-2xs ' + st.pill + '">' + st.medal + '</span>' +
+                '<span class="text-[11px] font-extrabold text-emerald-700 dark:text-emerald-400">' + statText + '</span>' +
+              '</div>' +
+              '<div class="text-xs font-extrabold text-slate-900 dark:text-white truncate mt-1">' + displayItem.name + '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    function selectMenuCategory(category) {
+      state.selectedCategory = category;
+      renderCustomerMenu();
+    }
+
+    function renderCustomerMenu() {
+      renderTopDrinksLeaderboard();
+
+      const catBar = document.getElementById('categoryFilterBar');
+      const grid = document.getElementById('customerMenuGrid');
+      const searchInput = document.getElementById('menuSearchInput');
+      if (!catBar || !grid) return;
+
+      const keyword = (searchInput ? searchInput.value : '').trim().toLowerCase();
+      const categories = ['Tất cả'].concat(
+        Array.from(new Set(state.menuItems.map(function(i) { return i.category; }).filter(Boolean)))
+      );
+
+      catBar.innerHTML = categories.map(function(cat) {
+        const isSelected = state.selectedCategory === cat;
+        const safeCat = cat.replace(/'/g, "\\'");
+        return '<button type="button" onclick="selectMenuCategory(\'' + safeCat + '\')" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition-all shrink-0 cursor-pointer ' +
+          (isSelected
+            ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-xs shadow-emerald-600/20'
+            : 'bg-slate-100/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-emerald-50 dark:hover:bg-slate-700 hover:text-emerald-700') +
+          '">' + cat + '</button>';
+      }).join('');
+
+      const filtered = state.menuItems.filter(function(item) {
+        const matchCat = state.selectedCategory === 'Tất cả' || item.category === state.selectedCategory;
+        const matchKey = !keyword ||
+          (item.name || '').toLowerCase().includes(keyword) ||
+          (item.description || '').toLowerCase().includes(keyword);
+        return matchCat && matchKey;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '<div class="col-span-full py-10 text-center bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 text-xs text-slate-500">Không tìm thấy đồ uống phù hợp.</div>';
+        return;
+      }
+
+      grid.innerHTML = filtered.map(function(item) {
+        const basePrice = Number(item.basePrice || 0);
+        const points = calculateCupLoyaltyPoints(basePrice);
+        const isOut = Boolean(item.isOutOfStock);
+        const hasRealPhoto = Boolean(item.imageUrl);
+
+        return (
+          '<div class="group card-hover-lift bg-white/95 dark:bg-slate-900 rounded-3xl border ' +
+          (isOut ? 'border-slate-200 dark:border-slate-800 opacity-65' : 'border-emerald-100/90 dark:border-slate-800 hover:border-emerald-400 dark:hover:border-emerald-600 shadow-xs hover:shadow-xl hover:shadow-emerald-900/10') +
+          ' overflow-hidden flex flex-col justify-between">' +
+            '<div>' +
+              (hasRealPhoto
+                ? '<div class="relative w-full h-44 bg-gradient-to-br from-emerald-50 to-amber-50 dark:from-slate-800 dark:to-slate-800 overflow-hidden">' +
+                    '<div class="w-full h-full group-hover:scale-105 transition-transform duration-500">' +
+                      renderDrinkThumbHtml(item, 'text-4xl') +
+                    '</div>' +
+                    '<span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-black/55 backdrop-blur-xs text-white text-[10px] font-bold">' + (item.category || '') + '</span>' +
+                    '<span class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold shadow-sm ' +
+                    (points === 2
+                      ? 'bg-gradient-to-r from-amber-400 to-orange-400 text-slate-950'
+                      : 'bg-emerald-600 text-white') +
+                    '">' + (points === 2 ? '👑 +2 điểm/ly' : '⭐ +1 điểm/ly') + '</span>' +
+                  '</div>'
+                : '') +
+              '<div class="p-4">' +
+                (!hasRealPhoto
+                  ? '<div class="flex items-start justify-between gap-2.5 mb-3">' +
+                      '<div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-100 via-teal-50 to-amber-100/80 dark:from-emerald-950 dark:to-teal-900/60 border border-emerald-200/70 dark:border-emerald-800/70 flex items-center justify-center text-3xl shrink-0 overflow-hidden group-hover:scale-110 group-hover:-rotate-3 transition-transform duration-300">' +
+                        renderDrinkThumbHtml(item, 'text-3xl') +
+                      '</div>' +
+                      '<div class="flex flex-col items-end gap-1">' +
+                        '<span class="px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold ' +
+                        (points === 2
+                          ? 'bg-gradient-to-r from-amber-100 to-orange-100 dark:from-amber-950 dark:to-orange-950 text-amber-800 dark:text-amber-300 border border-amber-300/70 dark:border-amber-700'
+                          : 'bg-emerald-100/80 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800') +
+                        '">' + (points === 2 ? '👑 +2 điểm/ly' : '⭐ +1 điểm/ly') + '</span>' +
+                        '<span class="text-[10px] font-semibold text-slate-400">' + (item.category || '') + '</span>' +
+                      '</div>' +
+                    '</div>'
+                  : '') +
+                '<h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors leading-snug">' + item.name + '</h3>' +
+                '<p class="mt-1 text-xs text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">' + (item.description || '') + '</p>' +
+              '</div>' +
+            '</div>' +
+            '<div class="px-4 pb-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2">' +
+              '<div>' +
+                '<span class="text-[10px] font-semibold text-slate-400 block">Giá từ</span>' +
+                '<span class="text-base font-extrabold text-emerald-600 dark:text-emerald-400">' + formatCurrency(basePrice) + '</span>' +
+              '</div>' +
+              (isOut
+                ? '<span class="px-3.5 py-2 rounded-xl bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-300 border border-red-200/80 dark:border-red-800/60 text-xs font-extrabold">Hết món</span>'
+                : '<button type="button" onclick="openCustomizeDrinkModal(\'' + item.id + '\')" class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 active:scale-95 text-white text-xs font-extrabold shadow-sm shadow-emerald-600/20 transition-all cursor-pointer">+ Chọn món</button>') +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    function getCurrentCustomizedUnitPrice() {
+      const drink = state.customModal.drink;
+      if (!drink) return 0;
+      const size = state.customModal.size;
+      const base = Number(drink.basePrice || 0);
+      const sizeExtra = Number((drink.sizePrices && drink.sizePrices[size]) || 0);
+      let toppingExtra = 0;
+
+      state.customModal.selectedToppingIds.forEach(function(topId) {
+        const top = state.toppings.find(function(t) { return t.id === topId && !t.isOutOfStock; });
+        if (top) toppingExtra += Number(top.price || 0);
+      });
+
+      return base + sizeExtra + toppingExtra;
+    }
+
+    function updateCustomizeModalUI() {
+      const m = state.customModal;
+      if (!m.drink) return;
+
+      const thumbEl = document.getElementById('modalDrinkThumb');
+      if (thumbEl) thumbEl.innerHTML = renderDrinkThumbHtml(m.drink, 'text-2xl');
+      document.getElementById('modalDrinkName').textContent = m.drink.name;
+      document.getElementById('modalDrinkDesc').textContent = m.drink.description || '';
+      document.getElementById('modalDrinkQty').textContent = m.qty;
+
+      const sizes = ['M', 'L', 'XL'];
+      document.getElementById('modalSizeOptions').innerHTML = sizes.map(function(s) {
+        const extra = Number((m.drink.sizePrices && m.drink.sizePrices[s]) || 0);
+        const isSelected = m.size === s;
+        return '<button type="button" onclick="selectCustomSize(\'' + s + '\')" class="p-2 rounded-xl border text-center transition cursor-pointer ' +
+          (isSelected
+            ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200'
+            : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300') +
+          '"><div class="text-xs font-extrabold">Size ' + s + '</div><div class="text-[11px] text-slate-500 dark:text-slate-400">' +
+          (extra === 0 ? 'Giá gốc' : '+' + formatCurrency(extra)) + '</div></button>';
+      }).join('');
+
+      document.getElementById('modalIceOptions').innerHTML = ICE_OPTIONS.map(function(opt) {
+        const isSelected = m.ice === opt;
+        const safeOpt = opt.replace(/'/g, "\\'");
+        return '<button type="button" onclick="selectCustomIce(\'' + safeOpt + '\')" class="px-3 py-2 rounded-xl border text-xs font-bold text-left transition cursor-pointer ' +
+          (isSelected
+            ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200'
+            : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300') +
+          '">' + (isSelected ? '✓ ' : '') + opt + '</button>';
+      }).join('');
+
+      document.getElementById('modalSugarOptions').innerHTML = SUGAR_OPTIONS.map(function(opt) {
+        const isSelected = m.sugar === opt;
+        const safeOpt = opt.replace(/'/g, "\\'");
+        return '<button type="button" onclick="selectCustomSugar(\'' + safeOpt + '\')" class="px-3 py-2 rounded-xl border text-xs font-bold text-left transition cursor-pointer ' +
+          (isSelected
+            ? 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200'
+            : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300') +
+          '">' + (isSelected ? '✓ ' : '') + opt + '</button>';
+      }).join('');
+
+      const toppingWrap = document.getElementById('modalToppingOptions');
+      if (state.toppings.length === 0) {
+        toppingWrap.innerHTML = '<p class="text-xs text-slate-400">Không có topping.</p>';
+      } else {
+        toppingWrap.innerHTML = state.toppings.map(function(top) {
+          const isOut = Boolean(top.isOutOfStock);
+          const isChecked = !isOut && m.selectedToppingIds.indexOf(top.id) >= 0;
+          return '<div onclick="' + (isOut ? '' : 'toggleCustomTopping(\'' + top.id + '\')') + '" class="px-3 py-2 rounded-xl border flex items-center justify-between gap-2 transition ' +
+            (isOut
+              ? 'border-slate-200 dark:border-slate-800 opacity-55 cursor-not-allowed'
+              : isChecked
+                ? 'border-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/50 cursor-pointer'
+                : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 cursor-pointer') +
+            '"><div class="flex items-center gap-2"><input type="checkbox" ' + (isChecked ? 'checked' : '') + ' ' + (isOut ? 'disabled' : '') + ' class="rounded text-emerald-600 pointer-events-none" />' +
+            '<span class="text-xs font-semibold ' + (isOut ? 'line-through text-slate-400' : '') + '">' + top.name + '</span></div>' +
+            (isOut
+              ? '<span class="text-[10px] font-bold text-red-500">Hết món</span>'
+              : '<span class="text-xs font-bold text-emerald-600 dark:text-emerald-400">+' + formatCurrency(top.price) + '</span>') +
+            '</div>';
+        }).join('');
+      }
+
+      const unitPrice = getCurrentCustomizedUnitPrice();
+      const ptsPerCup = calculateCupLoyaltyPoints(unitPrice);
+      document.getElementById('modalPointPreviewText').textContent = '+' + ptsPerCup + ' điểm / ly (' + (ptsPerCup * m.qty) + ' điểm tổng)';
+      document.getElementById('modalAddCartPrice').textContent = formatCurrency(unitPrice * m.qty);
+    }
+
+    function openCustomizeDrinkModal(drinkId) {
+      const drink = state.menuItems.find(function(d) { return d.id === drinkId; });
+      if (!drink || drink.isOutOfStock) return;
+
+      state.customModal = {
+        drink: drink,
+        size: 'M',
+        ice: 'Đá bình thường',
+        sugar: 'Ngọt vừa',
+        selectedToppingIds: [],
+        qty: 1
+      };
+      updateCustomizeModalUI();
+      document.getElementById('customizeDrinkModal').classList.remove('hidden');
+    }
+
+    function closeCustomizeModal() {
+      document.getElementById('customizeDrinkModal').classList.add('hidden');
+    }
+
+    function selectCustomSize(size) {
+      state.customModal.size = size;
+      updateCustomizeModalUI();
+    }
+
+    function selectCustomIce(ice) {
+      state.customModal.ice = ice;
+      updateCustomizeModalUI();
+    }
+
+    function selectCustomSugar(sugar) {
+      state.customModal.sugar = sugar;
+      updateCustomizeModalUI();
+    }
+
+    function toggleCustomTopping(toppingId) {
+      const idx = state.customModal.selectedToppingIds.indexOf(toppingId);
+      if (idx >= 0) state.customModal.selectedToppingIds.splice(idx, 1);
+      else state.customModal.selectedToppingIds.push(toppingId);
+      updateCustomizeModalUI();
+    }
+
+    function changeCustomQty(delta) {
+      state.customModal.qty = Math.max(1, Math.min(99, state.customModal.qty + delta));
+      updateCustomizeModalUI();
+    }
+
+    function addCustomizedDrinkToCart() {
+      const m = state.customModal;
+      if (!m.drink) return;
+
+      const selectedToppings = m.selectedToppingIds
+        .map(function(id) { return state.toppings.find(function(t) { return t.id === id && !t.isOutOfStock; }); })
+        .filter(Boolean)
+        .map(function(t) { return { id: t.id, name: t.name, price: Number(t.price || 0) }; });
+
+      const unitPrice = getCurrentCustomizedUnitPrice();
+      const pointsPerCup = calculateCupLoyaltyPoints(unitPrice);
+      const signature = m.drink.id + '|' + m.size + '|' + m.ice + '|' + m.sugar + '|' + selectedToppings.map(function(t) { return t.id; }).sort().join(',');
+
+      const existing = state.cart.find(function(item) { return item.signature === signature; });
+      if (existing) {
+        existing.qty += m.qty;
+      } else {
+        state.cart.push({
+          signature: signature,
+          drinkId: m.drink.id,
+          name: m.drink.name,
+          icon: m.drink.icon || '🧋',
+          size: m.size,
+          ice: m.ice,
+          sugar: m.sugar,
+          toppings: selectedToppings,
+          unitPrice: unitPrice,
+          pointsPerCup: pointsPerCup,
+          qty: m.qty
+        });
+      }
+
+      closeCustomizeModal();
+      updateCartUI();
+      showToast('Đã thêm ' + m.qty + ' ly ' + m.drink.name + ' (Size ' + m.size + ') vào giỏ!', 'success');
+    }
+
+    /**
+     * =========================================================================
+     * GIỎ HÀNG, VOUCHER & THANH TOÁN
+     * =========================================================================
+     */
+    function getCartTotals() {
+      let totalCups = 0;
+      let subtotal = 0;
+      let totalPoints = 0;
+
+      state.cart.forEach(function(item) {
+        totalCups += item.qty;
+        subtotal += item.unitPrice * item.qty;
+        totalPoints += item.pointsPerCup * item.qty;
+      });
+
+      let discount = 0;
+      if (state.appliedVoucher && subtotal >= Number(state.appliedVoucher.minOrder || 0)) {
+        discount = Math.min(subtotal, Number(state.appliedVoucher.amount || 0));
+      }
+
+      return {
+        totalCups: totalCups,
+        subtotal: subtotal,
+        discount: discount,
+        finalAmount: Math.max(0, subtotal - discount),
+        totalPoints: totalPoints
+      };
+    }
+
+    function updateCartUI() {
+      const totals = getCartTotals();
+
+      const headerBadge = document.getElementById('headerCartBadge');
+      if (headerBadge) headerBadge.textContent = totals.totalCups;
+
+      const floatingBar = document.getElementById('floatingCartBar');
+      if (floatingBar) {
+        if (totals.totalCups > 0 && state.activeView === 'order') {
+          floatingBar.classList.remove('hidden');
+        } else {
+          floatingBar.classList.add('hidden');
+        }
+      }
+
+      document.getElementById('floatingCartCount').textContent = totals.totalCups;
+      document.getElementById('floatingCartPoints').textContent = 'Tích +' + totals.totalPoints + ' điểm';
+      document.getElementById('floatingCartTotal').textContent = formatCurrency(totals.subtotal);
+
+      document.getElementById('cartDrawerSubtitle').textContent = totals.totalCups + ' ly đang chọn';
+      document.getElementById('cartTotalCupsText').textContent = totals.totalCups + ' ly';
+      document.getElementById('cartTotalPointsText').textContent = '+' + totals.totalPoints + ' điểm';
+      document.getElementById('cartTotalAmountText').textContent = formatCurrency(totals.subtotal);
+
+      const listEl = document.getElementById('cartItemsList');
+      const checkoutBtn = document.getElementById('proceedCheckoutBtn');
+
+      if (state.cart.length === 0) {
+        if (checkoutBtn) checkoutBtn.disabled = true;
+        listEl.innerHTML = '<div class="py-12 text-center text-xs text-slate-400">Giỏ hàng đang trống. Hãy chọn đồ uống yêu thích nhé!</div>';
+      } else {
+        if (checkoutBtn) checkoutBtn.disabled = false;
+        listEl.innerHTML = state.cart.map(function(item, idx) {
+          const topText = item.toppings.length > 0
+            ? ' • Topping: ' + item.toppings.map(function(t) { return t.name; }).join(', ')
+            : '';
+          return (
+            '<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 space-y-2">' +
+              '<div class="flex items-start justify-between gap-2">' +
+                '<div class="min-w-0">' +
+                  '<div class="text-xs font-extrabold text-slate-900 dark:text-white truncate">' + item.icon + ' ' + item.name + ' (Size ' + item.size + ')</div>' +
+                  '<div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">' + item.ice + ', ' + item.sugar + topText + '</div>' +
+                '</div>' +
+                '<button type="button" onclick="removeCartItem(' + idx + ')" class="text-slate-400 hover:text-red-500 text-xs font-bold cursor-pointer">✕</button>' +
+              '</div>' +
+              '<div class="flex items-center justify-between pt-2 border-t border-slate-200/70 dark:border-slate-700">' +
+                '<span class="text-xs font-extrabold text-emerald-600 dark:text-emerald-400">' + formatCurrency(item.unitPrice * item.qty) + '</span>' +
+                '<div class="flex items-center gap-1 bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-700 p-0.5">' +
+                  '<button type="button" onclick="updateCartItemQty(' + idx + ', -1)" class="w-6 h-6 rounded hover:bg-slate-100 dark:hover:bg-slate-800 font-bold text-xs cursor-pointer">−</button>' +
+                  '<span class="w-6 text-center text-xs font-extrabold">' + item.qty + '</span>' +
+                  '<button type="button" onclick="updateCartItemQty(' + idx + ', 1)" class="w-6 h-6 rounded hover:bg-slate-100 dark:hover:bg-slate-800 font-bold text-xs text-emerald-600 cursor-pointer">+</button>' +
+                '</div>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+    }
+
+    function updateCartItemQty(index, delta) {
+      const item = state.cart[index];
+      if (!item) return;
+      item.qty += delta;
+      if (item.qty <= 0) state.cart.splice(index, 1);
+      updateCartUI();
+    }
+
+    function removeCartItem(index) {
+      state.cart.splice(index, 1);
+      updateCartUI();
+    }
+
+    function openCartDrawer() {
+      updateCartUI();
+      document.getElementById('cartDrawerOverlay').classList.remove('hidden');
+    }
+
+    function closeCartDrawer() {
+      document.getElementById('cartDrawerOverlay').classList.add('hidden');
+    }
+
+    function renderQrVisualHtml(settings) {
+      if (settings.qrImageData) {
+        return '<img src="' + settings.qrImageData + '" alt="QR Thanh Toán" class="w-full h-full object-contain rounded-lg" />';
+      }
+      return (
+        '<svg viewBox="0 0 120 120" class="w-full h-full text-slate-900">' +
+          '<rect width="120" height="120" fill="#FFFFFF" />' +
+          '<rect x="10" y="10" width="30" height="30" fill="none" stroke="currentColor" stroke-width="6" />' +
+          '<rect x="18" y="18" width="14" height="14" fill="currentColor" />' +
+          '<rect x="80" y="10" width="30" height="30" fill="none" stroke="currentColor" stroke-width="6" />' +
+          '<rect x="88" y="18" width="14" height="14" fill="currentColor" />' +
+          '<rect x="10" y="80" width="30" height="30" fill="none" stroke="currentColor" stroke-width="6" />' +
+          '<rect x="18" y="88" width="14" height="14" fill="currentColor" />' +
+          '<rect x="48" y="48" width="24" height="24" rx="4" fill="#059669" />' +
+          '<text x="60" y="63" text-anchor="middle" fill="#FFFFFF" font-size="9" font-weight="800">QR</text>' +
+          '<rect x="52" y="14" width="12" height="12" fill="currentColor" />' +
+          '<rect x="14" y="52" width="16" height="8" fill="currentColor" />' +
+          '<rect x="84" y="52" width="22" height="8" fill="currentColor" />' +
+          '<rect x="50" y="82" width="12" height="12" fill="currentColor" />' +
+          '<rect x="76" y="82" width="16" height="22" fill="currentColor" />' +
+        '</svg>'
+      );
+    }
+
+    function toggleQrPaymentBox() {
+      const checkedRadio = document.querySelector('input[name="paymentMethod"]:checked');
+      const selected = checkedRadio ? checkedRadio.value : 'qr';
+      const qrBox = document.getElementById('checkoutQrBox');
+      if (qrBox) {
+        if (selected === 'qr') qrBox.classList.remove('hidden');
+        else qrBox.classList.add('hidden');
+      }
+    }
+
+    function updateCheckoutSummaryUI() {
+      const totals = getCartTotals();
+      const s = state.shopSettings;
+
+      document.getElementById('checkoutQrImageWrapper').innerHTML = renderQrVisualHtml(s);
+      document.getElementById('checkoutQrAmount').textContent = formatCurrency(totals.finalAmount);
+      document.getElementById('checkoutBankInfo').textContent = s.bankName;
+      document.getElementById('checkoutAccountNum').textContent = 'STK: ' + s.accountNumber;
+      document.getElementById('checkoutAccountHolder').textContent = s.accountHolder;
+      document.getElementById('checkoutEarnedPointsBadge').textContent = '+' + totals.totalPoints + ' điểm (cộng khi giao xong)';
+
+      const statusEl = document.getElementById('checkoutVoucherStatusText');
+      if (statusEl) {
+        if (state.appliedVoucher && totals.discount > 0) {
+          statusEl.textContent = 'Đã giảm -' + formatCurrency(totals.discount);
+        } else {
+          statusEl.textContent = '';
+        }
+      }
+    }
+
+    function refreshCheckoutVoucherSuggestions() {
+      const phoneInput = document.getElementById('checkoutPhone');
+      const walletWrap = document.getElementById('checkoutWalletVouchersList');
+      if (!phoneInput || !walletWrap) return;
+
+      const phoneDigits = normalizePhone(phoneInput.value);
+      const member = state.members.find(function(m) {
+        return normalizePhone(m.phone) === phoneDigits && m.status === 'approved';
+      });
+
+      if (!member) {
+        walletWrap.innerHTML = '';
+        return;
+      }
+
+      const nameInput = document.getElementById('checkoutName');
+      if (nameInput && !nameInput.value.trim()) {
+        nameInput.value = member.name;
+      }
+
+      const activeVouchers = (member.vouchers || []).filter(function(v) { return !v.used; });
+      if (activeVouchers.length === 0) {
+        walletWrap.innerHTML = '<span class="text-[10.5px] text-slate-400">Ví voucher hiện chưa có mã khả dụng.</span>';
+        return;
+      }
+
+      walletWrap.innerHTML = activeVouchers.map(function(v) {
+        const isApplied = state.appliedVoucher && state.appliedVoucher.code === v.code;
+        return '<button type="button" onclick="applyCheckoutVoucherCode(\'' + v.code + '\')" class="px-2.5 py-1 rounded-lg text-[10.5px] font-bold border transition cursor-pointer ' +
+          (isApplied
+            ? 'bg-emerald-600 text-white border-emerald-600'
+            : 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-700') +
+          '">🎟️ ' + v.code + ' (-' + formatCurrency(v.amount) + ')</button>';
+      }).join('');
+    }
+
+    function applyCheckoutVoucherCode(rawCode) {
+      const code = String(rawCode || '').trim().toUpperCase();
+      const inputEl = document.getElementById('checkoutVoucherCodeInput');
+      if (inputEl) inputEl.value = code;
+
+      if (!code) {
+        state.appliedVoucher = null;
+        updateCheckoutSummaryUI();
+        refreshCheckoutVoucherSuggestions();
+        return;
+      }
+
+      const phoneDigits = normalizePhone(document.getElementById('checkoutPhone').value);
+      const member = state.members.find(function(m) {
+        return normalizePhone(m.phone) === phoneDigits && m.status === 'approved';
+      });
+
+      if (!member) {
+        showToast('Nhập đúng SĐT thành viên đã được shop duyệt để dùng Voucher!', 'warning');
+        return;
+      }
+
+      const voucher = (member.vouchers || []).find(function(v) {
+        return !v.used && String(v.code || '').toUpperCase() === code;
+      });
+
+      if (!voucher) {
+        showToast('Mã voucher không hợp lệ hoặc đã sử dụng.', 'error');
+        return;
+      }
+
+      const totals = getCartTotals();
+      if (totals.subtotal < Number(voucher.minOrder || 0)) {
+        showToast('Đơn tối thiểu ' + formatCurrency(voucher.minOrder) + ' để áp dụng mã ' + code + '.', 'warning');
+        return;
+      }
+
+      state.appliedVoucher = {
+        code: voucher.code,
+        amount: Number(voucher.amount || 0),
+        minOrder: Number(voucher.minOrder || 0)
+      };
+      updateCheckoutSummaryUI();
+      refreshCheckoutVoucherSuggestions();
+      showToast('Đã áp dụng voucher ' + voucher.code + ' (-' + formatCurrency(voucher.amount) + ')!', 'success');
+    }
+
+    function openCheckoutModal() {
+      if (state.cart.length === 0) {
+        showToast('Giỏ hàng đang trống!', 'warning');
+        return;
+      }
+      closeCartDrawer();
+
+      const acc = getActiveCustomerAccount();
+      const bannerEl = document.getElementById('checkoutAccountBanner');
+      const summaryEl = document.getElementById('checkoutAccountSummary');
+      const hintEl = document.getElementById('checkoutAddressModeHint');
+      const addrTypeBadge = document.getElementById('checkoutAddressTypeBadge');
+      const nameInput = document.getElementById('checkoutName');
+      const phoneInput = document.getElementById('checkoutPhone');
+      const addrInput = document.getElementById('checkoutAddress');
+
+      if (acc) {
+        if (bannerEl) bannerEl.classList.remove('hidden');
+        if (summaryEl) summaryEl.textContent = '🟢 Tài khoản: ' + acc.name + ' (' + acc.phone + ')';
+        if (nameInput) nameInput.value = acc.name;
+        if (phoneInput) phoneInput.value = acc.phone;
+
+        if (acc.addressMode === 'fixed') {
+          if (hintEl) hintEl.textContent = 'Đang dùng địa chỉ giao cố định đã lưu';
+          if (addrTypeBadge) addrTypeBadge.textContent = '📌 Giao cố định';
+          if (addrInput) addrInput.value = acc.fixedAddress || '';
+        } else {
+          if (hintEl) hintEl.textContent = 'Địa chỉ không cố định — vui lòng nhập nơi nhận đơn này';
+          if (addrTypeBadge) addrTypeBadge.textContent = '✏️ Nhập lúc đặt';
+        }
+      } else {
+        if (bannerEl) bannerEl.classList.add('hidden');
+        if (addrTypeBadge) addrTypeBadge.textContent = '';
+        if (state.lookupPhone && phoneInput && !phoneInput.value.trim()) {
+          phoneInput.value = state.lookupPhone;
+        }
+      }
+
+      updateCheckoutSummaryUI();
+      refreshCheckoutVoucherSuggestions();
+      if (state.appliedVoucher) {
+        applyCheckoutVoucherCode(state.appliedVoucher.code);
+      }
+      toggleQrPaymentBox();
+      document.getElementById('checkoutModal').classList.remove('hidden');
+    }
+
+    function closeCheckoutModal() {
+      document.getElementById('checkoutModal').classList.add('hidden');
+    }
+
+    function submitCustomerOrder(event) {
+      event.preventDefault();
+      if (state.cart.length === 0) return;
+
+      const customerName = document.getElementById('checkoutName').value.trim();
+      const customerPhone = document.getElementById('checkoutPhone').value.trim();
+      const customerAddress = document.getElementById('checkoutAddress').value.trim();
+      const note = document.getElementById('checkoutNote').value.trim();
+      const checkedRadio = document.querySelector('input[name="paymentMethod"]:checked');
+      const paymentMethod = checkedRadio ? checkedRadio.value : 'qr';
+
+      if (!customerName || !customerPhone || !customerAddress) {
+        showToast('Vui lòng điền đủ Tên, SĐT và Địa chỉ!', 'error');
+        return;
+      }
+
+      const acc = getActiveCustomerAccount();
+      const addressModeLabel = acc
+        ? (acc.addressMode === 'fixed' ? 'Giao cố định' : 'Không cố định')
+        : 'Khách đặt nhanh';
+
+      const totals = getCartTotals();
+      const usedVoucherCode = (state.appliedVoucher && totals.discount > 0) ? state.appliedVoucher.code : '';
+
+      if (usedVoucherCode) {
+        const phoneDigits = normalizePhone(customerPhone);
+        const member = state.members.find(function(m) {
+          return normalizePhone(m.phone) === phoneDigits && m.status === 'approved';
+        });
+        if (member && Array.isArray(member.vouchers)) {
+          const targetVoucher = member.vouchers.find(function(v) {
+            return !v.used && String(v.code || '').toUpperCase() === usedVoucherCode;
+          });
+          if (targetVoucher) targetVoucher.used = true;
+        }
+      }
+
+      state.orders.unshift({
+        id: 'ord_' + Date.now(),
+        customerName: customerName,
+        customerPhone: customerPhone,
+        customerAddress: customerAddress,
+        addressModeLabel: addressModeLabel,
+        hasOrderAccount: Boolean(acc),
+        isCustomerOnline: Boolean(acc && acc.isOnline),
+        note: note,
+        paymentMethod: paymentMethod,
+        voucherCode: usedVoucherCode,
+        discountAmount: totals.discount,
+        items: JSON.parse(JSON.stringify(state.cart)),
+        totalCups: totals.totalCups,
+        totalAmount: totals.finalAmount,
+        earnedPoints: totals.totalPoints,
+        status: 'pending',
+        createdAt: new Date().toISOString()
+      });
+
+      state.lookupPhone = customerPhone;
+      const lookupInput = document.getElementById('memberLookupPhoneInput');
+      if (lookupInput) lookupInput.value = customerPhone;
+
+      state.cart = [];
+      state.appliedVoucher = null;
+      const voucherInput = document.getElementById('checkoutVoucherCodeInput');
+      if (voucherInput) voucherInput.value = '';
+
+      saveAppState();
+      updateCartUI();
+      renderTopDrinksLeaderboard();
+      if (isAdminAuthenticated()) {
+        renderOrdersAdminView();
+        renderAdminMembersView();
+        renderAdminCustomerAccountsTable();
+      }
+      renderMemberLookupResult();
+      closeCheckoutModal();
+      showToast('Đặt đơn thành công (' + totals.totalCups + ' ly)! Quán đã nhận đầy đủ thông tin của bạn.', 'success');
+    }
+
+    function formatDurationSinceLastOrder(isoString) {
+      if (!isoString) return 'Chưa từng đặt đơn';
+      const diffMs = Date.now() - new Date(isoString).getTime();
+      if (isNaN(diffMs) || diffMs < 0) return 'Vừa đặt đơn';
+      const totalMinutes = Math.floor(diffMs / 60000);
+      if (totalMinutes < 1) return 'Vừa đặt cách đây vài giây';
+      if (totalMinutes < 60) return 'Off ' + totalMinutes + ' phút từ đơn gần nhất';
+      const totalHours = Math.floor(totalMinutes / 60);
+      if (totalHours < 24) {
+        const remMins = totalMinutes % 60;
+        return 'Off ' + totalHours + ' giờ' + (remMins > 0 ? ' ' + remMins + ' phút' : '') + ' từ đơn gần nhất';
+      }
+      const totalDays = Math.floor(totalHours / 24);
+      const remHours = totalHours % 24;
+      return 'Off ' + totalDays + ' ngày' + (remHours > 0 ? ' ' + remHours + ' giờ' : '') + ' từ đơn gần nhất';
+    }
+
+    function getLastOrderTimestampForPhone(phone) {
+      const digits = normalizePhone(phone);
+      if (!digits) return null;
+      let latestIso = null;
+      state.orders.forEach(function(ord) {
+        if (normalizePhone(ord.customerPhone) === digits && ord.createdAt) {
+          if (!latestIso || new Date(ord.createdAt).getTime() > new Date(latestIso).getTime()) {
+            latestIso = ord.createdAt;
+          }
+        }
+      });
+      return latestIso;
+    }
+
+    function renderAdminCustomerAccountsTable() {
+      if (!isAdminAuthenticated()) return;
+      const tbody = document.getElementById('adminCustomerAccountsTableBody');
+      const countBadge = document.getElementById('adminCustomerAccountsCountBadge');
+      if (!tbody) return;
+
+      if (countBadge) {
+        countBadge.textContent = state.customerAccounts.length + ' tài khoản';
+      }
+
+      if (state.customerAccounts.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-xs text-slate-400">Chưa có tài khoản khách hàng nào đăng ký.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = state.customerAccounts.map(function(acc) {
+        const lastOrderAt = getLastOrderTimestampForPhone(acc.phone);
+        const addrDisplay = acc.addressMode === 'fixed'
+          ? ('📌 Cố định: ' + (acc.fixedAddress || 'Chưa nhập'))
+          : '✏️ Nhập lúc đặt';
+        const statusHtml = acc.isOnline
+          ? '<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[10.5px] font-bold"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>Đang online</span>' +
+            '<div class="text-[10.5px] text-slate-400 mt-0.5">' + (lastOrderAt ? 'Đơn gần nhất: ' + new Date(lastOrderAt).toLocaleString('vi-VN') : 'Chưa phát sinh đơn') + '</div>'
+          : '<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10.5px] font-bold">⚫ Ngoại tuyến</span>' +
+            '<div class="text-[10px] text-amber-700 dark:text-amber-300 font-semibold mt-0.5">' + formatDurationSinceLastOrder(lastOrderAt) + '</div>';
+
+        return (
+          '<tr class="hover:bg-slate-50 dark:hover:bg-slate-800/60">' +
+            '<td class="py-2.5 px-3.5 font-bold text-slate-900 dark:text-white">' + acc.name + '</td>' +
+            '<td class="py-2.5 px-3.5 font-mono text-slate-600 dark:text-slate-300">' + acc.phone + '</td>' +
+            '<td class="py-2.5 px-3.5 text-slate-600 dark:text-slate-300 max-w-[200px] truncate">' + addrDisplay + '</td>' +
+            '<td class="py-2.5 px-3.5">' + statusHtml + '</td>' +
+            '<td class="py-2.5 px-3.5 text-right">' +
+              '<button type="button" onclick="deleteCustomerAccountByAdmin(\'' + acc.id + '\')" class="px-2.5 py-1 rounded-lg bg-red-50 dark:bg-red-950/60 hover:bg-red-600 text-red-600 dark:text-red-300 hover:text-white font-bold text-[11px] transition cursor-pointer">Xóa TK</button>' +
+            '</td>' +
+          '</tr>'
+        );
+      }).join('');
+    }
+
+    function deleteCustomerAccountByAdmin(accountId) {
+      if (!isAdminAuthenticated()) return;
+      const target = state.customerAccounts.find(function(a) { return a.id === accountId; });
+      if (!target) return;
+
+      state.customerAccounts = state.customerAccounts.filter(function(a) { return a.id !== accountId; });
+      if (state.currentCustomerAccountId === accountId) {
+        state.currentCustomerAccountId = null;
+        try { localStorage.removeItem(SESSION_ACCOUNT_KEY); } catch (e) {}
+        updateHeaderAccountUI();
+      }
+      saveAppState();
+      renderAdminCustomerAccountsTable();
+      renderOnlineCustomersForShop();
+      showToast('Đã xóa tài khoản khách hàng "' + target.name + '".', 'info');
+    }
+
+    /**
+     * =========================================================================
+     * TAB 2: ĐĂNG KÝ THẺ THÀNH VIÊN (CHỈ KHI ĐÃ ĐĂNG NHẬP) & TRA CỨU ĐIỂM
+     * =========================================================================
+     */
+    function renderMemberRegistrationCard() {
+      const cardEl = document.getElementById('memberRegistrationCard');
+      if (!cardEl) return;
+
+      const acc = getActiveCustomerAccount();
+      if (!acc) {
+        cardEl.innerHTML =
+          '<div class="h-full flex flex-col justify-between space-y-3.5">' +
+            '<div>' +
+              '<span class="inline-block px-2.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[10px] font-extrabold uppercase mb-1">Yêu cầu đăng nhập</span>' +
+              '<h2 class="text-base font-extrabold text-slate-900 dark:text-white">🔒 Đăng Ký Thẻ Thành Viên</h2>' +
+              '<p class="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">' +
+                'Bạn cần <strong>đăng nhập tài khoản đặt nước</strong> trước để đăng ký thẻ thành viên, tích điểm và nhận Ví Voucher ưu đãi.' +
+              '</p>' +
+            '</div>' +
+            '<div class="flex flex-wrap gap-2 pt-1">' +
+              '<button type="button" onclick="openCustomerAuthModal(\'login\')" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm shadow-xs transition cursor-pointer">' +
+                '✓ Đăng nhập ngay' +
+              '</button>' +
+              '<button type="button" onclick="openCustomerAuthModal(\'register\')" class="py-2.5 px-4 rounded-xl bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 text-white font-extrabold text-xs sm:text-sm transition cursor-pointer">' +
+                '+ Tạo tài khoản' +
+              '</button>' +
+            '</div>' +
+          '</div>';
+        return;
+      }
+
+      const existingMember = state.members.find(function(m) {
+        return normalizePhone(m.phone) === normalizePhone(acc.phone);
+      });
+
+      if (existingMember) {
+        const isApproved = existingMember.status === 'approved';
+        cardEl.innerHTML =
+          '<div class="h-full flex flex-col justify-between space-y-3">' +
+            '<div>' +
+              '<span class="inline-block px-2.5 py-0.5 rounded-full ' +
+                (isApproved
+                  ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300'
+                  : 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300') +
+                ' text-[10px] font-extrabold uppercase mb-1">' +
+                (isApproved ? '✓ Đã kích hoạt thẻ thành viên' : '⏳ Đang chờ quán duyệt thẻ') +
+              '</span>' +
+              '<h2 class="text-base font-extrabold text-slate-900 dark:text-white">🪪 Thẻ Thành Viên Của ' + acc.name + '</h2>' +
+              '<p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Số điện thoại liên kết: <strong class="font-mono text-slate-700 dark:text-slate-200">' + acc.phone + '</strong></p>' +
+            '</div>' +
+            '<button type="button" onclick="quickLookupPhone(\'' + acc.phone + '\')" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm transition cursor-pointer">' +
+              '👁️ Xem chi tiết điểm & Ví Voucher bên dưới' +
+            '</button>' +
+          '</div>';
+        return;
+      }
+
+      cardEl.innerHTML =
+        '<div>' +
+          '<span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[10px] font-extrabold uppercase mb-1">Miễn phí 100%</span>' +
+          '<h2 class="text-base font-extrabold text-slate-900 dark:text-white">🪪 Đăng Ký Thẻ Thành Viên Mới</h2>' +
+          '<p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Khi shop duyệt thẻ sẽ mở khóa ngay <strong>Ví Voucher ưu đãi</strong>, tích điểm đổi quà & đặc quyền lên hạng.</p>' +
+        '</div>' +
+        '<form onsubmit="handleRegisterMembership(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">' +
+          '<input id="regMemberNameInput" type="text" required value="' + acc.name.replace(/"/g, '&quot;') + '" placeholder="Họ và tên *" class="px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500" />' +
+          '<input id="regMemberPhoneInput" type="tel" required readonly value="' + acc.phone.replace(/"/g, '&quot;') + '" class="px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-700 text-xs font-mono font-bold text-slate-600 dark:text-slate-300 cursor-not-allowed" />' +
+          '<button type="submit" class="sm:col-span-2 py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-sm transition cursor-pointer">' +
+            '✨ Đăng ký thẻ thành viên ngay' +
+          '</button>' +
+        '</form>';
+    }
+
+    function handleMemberLookupSubmit(event) {
+      event.preventDefault();
+      const input = document.getElementById('memberLookupPhoneInput');
+      state.lookupPhone = input ? input.value.trim() : '';
+      renderMemberLookupResult();
+    }
+
+    function quickLookupPhone(phone) {
+      const input = document.getElementById('memberLookupPhoneInput');
+      if (input) input.value = phone;
+      state.lookupPhone = phone;
+      renderMemberLookupResult();
+    }
+
+    function handleRegisterMembership(event) {
+      event.preventDefault();
+      const acc = getActiveCustomerAccount();
+      if (!acc) {
+        showToast('Vui lòng đăng nhập tài khoản đặt nước trước khi đăng ký thẻ thành viên!', 'warning');
+        openCustomerAuthModal('ask');
+        return;
+      }
+
+      const nameInput = document.getElementById('regMemberNameInput');
+      const name = (nameInput ? nameInput.value.trim() : '') || acc.name;
+      const phone = acc.phone;
+      const digits = normalizePhone(phone);
+
+      const existing = state.members.find(function(m) {
+        return normalizePhone(m.phone) === digits;
+      });
+
+      if (existing) {
+        state.lookupPhone = existing.phone;
+        const lookupInput = document.getElementById('memberLookupPhoneInput');
+        if (lookupInput) lookupInput.value = existing.phone;
+        renderMemberRegistrationCard();
+        renderMemberLookupResult();
+        showToast('Tài khoản này đã đăng ký thẻ thành viên!', 'info');
+        return;
+      }
+
+      const newMember = {
+        id: 'mem_' + digits,
+        name: name,
+        phone: phone,
+        status: 'pending',
+        points: 0,
+        ordersCount: 0,
+        cupsCount: 0,
+        createdAt: new Date().toISOString(),
+        vouchers: []
+      };
+
+      state.members.unshift(newMember);
+      saveAppState();
+
+      state.lookupPhone = phone;
+      const lookupInput = document.getElementById('memberLookupPhoneInput');
+      if (lookupInput) lookupInput.value = phone;
+
+      if (isAdminAuthenticated()) renderAdminMembersView();
+      renderMemberRegistrationCard();
+      renderMemberLookupResult();
+      showToast('Đã gửi đăng ký thẻ thành viên! Chờ quán duyệt để mở Ví Voucher.', 'success');
+    }
+
+    function useVoucherToOrder(code) {
+      state.appliedVoucher = { code: code, amount: 0, minOrder: 0 };
+      const lookupInput = document.getElementById('memberLookupPhoneInput');
+      if (lookupInput && lookupInput.value.trim()) {
+        state.lookupPhone = lookupInput.value.trim();
+      }
+      switchMainView('order');
+      showToast('Đã chọn mã ' + code + '. Hãy chọn món và thanh toán để áp dụng!', 'info');
+    }
+
+    function renderMemberLookupResult() {
+      const container = document.getElementById('memberResultContainer');
+      if (!container) return;
+
+      const acc = getActiveCustomerAccount();
+      const raw = (state.lookupPhone || (acc ? acc.phone : '') || '').trim();
+      const lookupInput = document.getElementById('memberLookupPhoneInput');
+      if (lookupInput && !lookupInput.value.trim() && raw) {
+        lookupInput.value = raw;
+      }
+
+      if (!raw) {
+        container.innerHTML =
+          '<div class="bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-6 text-center space-y-1">' +
+            '<p class="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200">Nhập SĐT của bạn ở trên để xem thẻ thành viên</p>' +
+            '<p class="text-xs text-slate-500 dark:text-slate-400">Hiển thị điểm tích lũy, Ví Voucher, cập nhật mới từ quán và tiến trình lên hạng.</p>' +
+          '</div>';
+        return;
+      }
+
+      const digits = normalizePhone(raw);
+      const member = state.members.find(function(m) {
+        return normalizePhone(m.phone) === digits;
+      });
+
+      if (!member) {
+        container.innerHTML =
+          '<div class="bg-amber-50/80 dark:bg-amber-950/30 rounded-2xl border border-amber-200 dark:border-amber-800/60 p-6 text-center space-y-1.5">' +
+            '<div class="text-2xl">🪪</div>' +
+            '<p class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100">Chưa tìm thấy thẻ thành viên cho SĐT "' + raw + '"</p>' +
+            '<p class="text-xs text-slate-600 dark:text-slate-400">' +
+              (acc
+                ? 'Hãy bấm "Đăng ký thẻ thành viên ngay" ở khung bên trên để tạo thẻ thành viên của bạn!'
+                : 'Hãy đăng nhập tài khoản đặt nước ở khung bên trên để đăng ký thẻ thành viên!') +
+            '</p>' +
+          '</div>';
+        return;
+      }
+
+      const tier = getTierInfo(member.points);
+      const isApproved = member.status === 'approved';
+
+      if (!isApproved) {
+        container.innerHTML =
+          '<div class="bg-white dark:bg-slate-900 rounded-2xl border border-amber-300 dark:border-amber-700/80 p-5 space-y-3 animate-fadeIn">' +
+            '<div class="flex flex-wrap items-center justify-between gap-2">' +
+              '<div>' +
+                '<span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[10.5px] font-extrabold">⏳ ĐANG CHỜ SHOP DUYỆT THẺ</span>' +
+                '<h3 class="text-base font-extrabold text-slate-900 dark:text-white mt-1">' + member.name + '</h3>' +
+                '<p class="text-xs font-mono text-slate-500 dark:text-slate-400">SĐT: ' + member.phone + '</p>' +
+              '</div>' +
+              '<div class="text-right">' +
+                '<span class="text-[11px] text-slate-400 block">Điểm tạm tính</span>' +
+                '<span class="text-lg font-extrabold text-amber-600 dark:text-amber-400">' + (member.points || 0) + ' điểm</span>' +
+              '</div>' +
+            '</div>' +
+            '<p class="text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/80 p-3 rounded-xl">' +
+              'Yêu cầu đăng ký thẻ của bạn đã được ghi nhận. Ngay khi <strong>' + state.shopSettings.shopName + '</strong> duyệt thẻ, bạn sẽ mở khóa <strong>Ví Voucher ưu đãi</strong>, bảng tin cập nhật mới và đặc quyền lên hạng!' +
+            '</p>' +
+          '</div>';
+        return;
+      }
+
+      const activeVouchers = (member.vouchers || []).filter(function(v) { return !v.used; });
+      const vouchersHtml = activeVouchers.length === 0
+        ? '<p class="text-xs text-slate-400 py-3">Hiện chưa có voucher khả dụng trong ví.</p>'
+        : activeVouchers.map(function(v) {
+            return (
+              '<div class="p-3 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/40 border border-emerald-200/80 dark:border-emerald-800/70 flex items-center justify-between gap-2.5">' +
+                '<div class="min-w-0">' +
+                  '<div class="flex items-center gap-1.5">' +
+                    '<span class="px-2 py-0.5 rounded bg-emerald-600 text-white font-mono text-[10.5px] font-bold">' + v.code + '</span>' +
+                    '<span class="text-xs font-extrabold text-emerald-800 dark:text-emerald-300">-' + formatCurrency(v.amount) + '</span>' +
+                  '</div>' +
+                  '<div class="text-xs font-bold text-slate-800 dark:text-slate-100 mt-1 truncate">' + v.title + '</div>' +
+                  '<div class="text-[10.5px] text-slate-500 dark:text-slate-400">Đơn tối thiểu ' + formatCurrency(v.minOrder) + '</div>' +
+                '</div>' +
+                '<button type="button" onclick="useVoucherToOrder(\'' + v.code + '\')" class="px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-emerald-600 hover:bg-slate-800 text-white text-[11px] font-bold shrink-0 cursor-pointer">Dùng ngay</button>' +
+              '</div>'
+            );
+          }).join('');
+
+      const updatesHtml = state.shopUpdates.length === 0
+        ? '<p class="text-xs text-slate-400">Chưa có cập nhật mới.</p>'
+        : state.shopUpdates.map(function(u) {
+            return (
+              '<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700 space-y-1">' +
+                '<div class="flex items-center justify-between gap-2">' +
+                  '<span class="px-2 py-0.5 rounded bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 text-[10px] font-extrabold">' + (u.badge || 'MỚI') + '</span>' +
+                  '<span class="text-[10.5px] text-slate-400">' + (u.createdAt || '') + '</span>' +
+                '</div>' +
+                '<div class="text-xs font-extrabold text-slate-900 dark:text-white">' + u.title + '</div>' +
+                '<p class="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">' + u.content + '</p>' +
+              '</div>'
+            );
+          }).join('');
+
+      const perksHtml = tier.perks.map(function(p) {
+        return '<li class="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300"><span class="text-emerald-600 font-bold">✓</span><span>' + p + '</span></li>';
+      }).join('');
+
+      container.innerHTML =
+        '<div class="space-y-4 animate-tabEnter">' +
+          '<div class="relative overflow-hidden rounded-3xl bg-gradient-to-br ' + tier.cardBg + ' text-white p-5 sm:p-6 shadow-xl space-y-4 border border-white/20">' +
+            '<div class="absolute inset-0 w-1/3 h-full bg-gradient-to-r from-transparent via-white/15 to-transparent animate-shimmer pointer-events-none"></div>' +
+            '<div class="relative z-10 flex flex-wrap items-start justify-between gap-3">' +
+              '<div>' +
+                '<span class="px-3 py-0.5 rounded-full bg-white/20 backdrop-blur-xs border border-white/25 text-[11px] font-extrabold">' + tier.badge + ' • ĐÃ KÍCH HOẠT</span>' +
+                '<h3 class="text-lg sm:text-2xl font-extrabold mt-2 tracking-tight">' + member.name + '</h3>' +
+                '<p class="text-xs font-mono text-white/85 mt-0.5">SĐT: ' + member.phone + '</p>' +
+              '</div>' +
+              '<div class="text-right bg-black/25 backdrop-blur-xs px-4 py-3 rounded-2xl border border-white/20">' +
+                '<span class="text-[10.5px] text-white/80 block">Điểm tích lũy</span>' +
+                '<span class="text-2xl sm:text-3xl font-extrabold text-amber-300">' + (member.points || 0) + ' điểm</span>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="relative z-10 space-y-1.5">' +
+              '<div class="flex justify-between text-[11px] font-semibold text-white/95">' +
+                '<span>' + tier.name + ' (' + (member.ordersCount || 0) + ' đơn • ' + (member.cupsCount || 0) + ' ly)</span>' +
+                '<span>' + (tier.remaining > 0 ? 'Còn ' + tier.remaining + ' điểm lên ' + tier.nextName : 'Đã đạt hạng cao nhất') + '</span>' +
+              '</div>' +
+              '<div class="w-full h-2.5 rounded-full bg-black/30 overflow-hidden p-0.5">' +
+                '<div class="h-full bg-gradient-to-r from-amber-300 to-yellow-200 rounded-full transition-all duration-500" style="width:' + tier.progressPct + '%"></div>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="grid grid-cols-1 lg:grid-cols-3 gap-4">' +
+            '<div class="bg-white/95 dark:bg-slate-900 rounded-3xl border border-emerald-100 dark:border-slate-800 p-4 sm:p-5 shadow-xs space-y-3">' +
+              '<h4 class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">🎟️ Ví Voucher (' + activeVouchers.length + ')</h4>' +
+              '<div class="space-y-2">' + vouchersHtml + '</div>' +
+            '</div>' +
+
+            '<div class="bg-white/95 dark:bg-slate-900 rounded-3xl border border-amber-100 dark:border-slate-800 p-4 sm:p-5 shadow-xs space-y-3">' +
+              '<h4 class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">👑 Đặc Quyền Lên Hạng</h4>' +
+              '<ul class="space-y-2">' + perksHtml + '</ul>' +
+            '</div>' +
+
+            '<div class="bg-white/95 dark:bg-slate-900 rounded-3xl border border-blue-100 dark:border-slate-800 p-4 sm:p-5 shadow-xs space-y-3">' +
+              '<h4 class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">📢 Cập Nhật Mới Từ Quán</h4>' +
+              '<div class="space-y-2">' + updatesHtml + '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+    }
+
+    /**
+     * =========================================================================
+     * TAB 3 (SHOP): ĐƠN HÀNG & XÁC NHẬN GIAO THÀNH CÔNG
+     * =========================================================================
+     */
+    function renderOrdersAdminView() {
+      if (!isAdminAuthenticated()) return;
+      renderOnlineCustomersForShop();
+      const container = document.getElementById('ordersAdminContainer');
+      const filterEl = document.getElementById('orderStatusFilter');
+      const pendingPill = document.getElementById('pendingOrderPill');
+      const mobPendingPill = document.getElementById('mobPendingOrderPill');
+
+      const pendingCount = state.orders.filter(function(o) { return o.status !== 'completed'; }).length;
+      if (pendingPill) pendingPill.textContent = pendingCount;
+      if (mobPendingPill) mobPendingPill.textContent = pendingCount;
+      if (!container) return;
+
+      const statusFilter = filterEl ? filterEl.value : 'all';
+      const filtered = state.orders.filter(function(o) {
+        if (statusFilter === 'pending') return o.status !== 'completed';
+        if (statusFilter === 'completed') return o.status === 'completed';
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = '<div class="col-span-full py-10 text-center bg-slate-50 dark:bg-slate-800/60 rounded-xl text-xs text-slate-500">Chưa có đơn hàng nào ở trạng thái này.</div>';
+        return;
+      }
+
+      container.innerHTML = filtered.map(function(order) {
+        const isDone = order.status === 'completed';
+        const itemsSummary = (order.items || []).map(function(it) {
+          const tops = (it.toppings || []).map(function(t) { return t.name; }).join(', ');
+          return it.qty + 'x ' + it.name + ' (' + it.size + ', ' + it.ice + ', ' + it.sugar + (tops ? ', +' + tops : '') + ')';
+        }).join(' • ');
+
+        const accountBadgeHtml = order.hasOrderAccount
+          ? '<span class="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[10px] font-bold">🟢 TK Khách • ' + (order.addressModeLabel || 'Đã lưu') + '</span>'
+          : '';
+
+        return (
+          '<div class="p-4 rounded-xl border ' +
+          (isDone ? 'border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/25 dark:bg-emerald-950/15' : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900') +
+          ' space-y-2.5 flex flex-col justify-between">' +
+            '<div class="space-y-1.5">' +
+              '<div class="flex items-start justify-between gap-2">' +
+                '<div class="space-y-0.5">' +
+                  '<div class="flex items-center gap-1.5 flex-wrap">' +
+                    '<span class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">' + order.customerName + ' • <span class="font-mono text-emerald-600 dark:text-emerald-400">' + order.customerPhone + '</span></span>' +
+                    accountBadgeHtml +
+                  '</div>' +
+                  '<div class="text-[11px] text-slate-500 dark:text-slate-400">📍 ' + order.customerAddress + '</div>' +
+                  (order.note ? '<div class="text-[11px] text-amber-700 dark:text-amber-300">📝 ' + order.note + '</div>' : '') +
+                '</div>' +
+                '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ' +
+                (isDone ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300' : 'bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300') +
+                '">' + (isDone ? '✓ Đã giao' : '⏳ Chờ giao') + '</span>' +
+              '</div>' +
+              '<div class="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/80 text-xs text-slate-700 dark:text-slate-200">' +
+                '🧋 <strong>' + order.totalCups + ' ly:</strong> ' + itemsSummary +
+              '</div>' +
+            '</div>' +
+            '<div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">' +
+              '<div>' +
+                '<span class="text-[10.5px] text-slate-400 block">' + (order.paymentMethod === 'qr' ? '📲 Chuyển khoản QR' : '💵 Tiền mặt COD') + (order.voucherCode ? ' • Mã ' + order.voucherCode : '') + '</span>' +
+                '<span class="text-sm font-extrabold text-emerald-600 dark:text-emerald-400">' + formatCurrency(order.totalAmount) + '</span>' +
+              '</div>' +
+              (isDone
+                ? '<span class="text-xs font-bold text-emerald-600 dark:text-emerald-400">Đã cộng +' + order.earnedPoints + ' điểm</span>'
+                : '<button type="button" onclick="markOrderDeliveredAndAwardPoints(\'' + order.id + '\')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition cursor-pointer">✅ Giao hàng thành công (+' + order.earnedPoints + 'đ)</button>') +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    function markOrderDeliveredAndAwardPoints(orderId) {
+      if (!isAdminAuthenticated()) return;
+      const order = state.orders.find(function(o) { return o.id === orderId; });
+      if (!order || order.status === 'completed') return;
+
+      order.status = 'completed';
+      const digits = normalizePhone(order.customerPhone);
+      const earned = Number(order.earnedPoints || 0);
+      const cups = Number(order.totalCups || 0);
+
+      let member = state.members.find(function(m) { return normalizePhone(m.phone) === digits; });
+      if (!member) {
+        member = {
+          id: 'mem_' + (digits || Date.now()),
+          name: order.customerName,
+          phone: order.customerPhone,
+          status: 'pending',
+          points: 0,
+          ordersCount: 0,
+          cupsCount: 0,
+          createdAt: new Date().toISOString(),
+          vouchers: []
+        };
+        state.members.unshift(member);
+      }
+
+      const prevTier = getTierInfo(member.points);
+      member.points = Number(member.points || 0) + earned;
+      member.ordersCount = Number(member.ordersCount || 0) + 1;
+      member.cupsCount = Number(member.cupsCount || 0) + cups;
+      const newTier = getTierInfo(member.points);
+
+      if (member.status === 'approved' && newTier.level > prevTier.level) {
+        member.vouchers = member.vouchers || [];
+        if (newTier.level === 2) {
+          member.vouchers.unshift({
+            id: 'v_up2_' + Date.now(),
+            code: 'LENBAC15K',
+            title: 'Quà lên Hạng Bạc - Giảm 15.000đ',
+            amount: 15000,
+            minOrder: 30000,
+            used: false
+          });
+        } else if (newTier.level >= 3) {
+          member.vouchers.unshift({
+            id: 'v_up3_' + Date.now(),
+            code: 'LENVANG25K',
+            title: 'Quà lên ' + newTier.name + ' - Giảm 25.000đ',
+            amount: 25000,
+            minOrder: 40000,
+            used: false
+          });
+        }
+      }
+
+      saveAppState();
+      renderOrdersAdminView();
+      renderAdminMembersView();
+      renderMemberLookupResult();
+      showToast('Đã giao đơn của ' + order.customerName + ' & cộng +' + earned + ' điểm!', 'success');
+    }
+
+    /**
+     * =========================================================================
+     * TAB 4 (SHOP): DUYỆT THẺ THÀNH VIÊN, VOUCHER & CẬP NHẬT MỚI
+     * =========================================================================
+     */
+    function renderAdminMembersView() {
+      if (!isAdminAuthenticated()) return;
+      renderAdminCustomerAccountsTable();
+      const pendingPill = document.getElementById('pendingMemberPill');
+      const mobPendingMemberPill = document.getElementById('mobPendingMemberPill');
+      const pendingCount = state.members.filter(function(m) { return m.status !== 'approved'; }).length;
+      if (pendingPill) pendingPill.textContent = pendingCount;
+      if (mobPendingMemberPill) mobPendingMemberPill.textContent = pendingCount;
+
+      const tbody = document.getElementById('adminMembersTableBody');
+      const filterEl = document.getElementById('memberApprovalFilter');
+      const filterVal = filterEl ? filterEl.value : 'all';
+
+      if (tbody) {
+        const filteredMembers = state.members.filter(function(m) {
+          if (filterVal === 'pending') return m.status !== 'approved';
+          if (filterVal === 'approved') return m.status === 'approved';
+          return true;
+        });
+
+        if (filteredMembers.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-xs text-slate-400">Chưa có đăng ký thành viên ở mục này.</td></tr>';
+        } else {
+          tbody.innerHTML = filteredMembers.map(function(m) {
+            const isApproved = m.status === 'approved';
+            const tier = getTierInfo(m.points);
+            return (
+              '<tr class="hover:bg-slate-50 dark:hover:bg-slate-800/60">' +
+                '<td class="py-2.5 px-3.5 font-bold text-slate-900 dark:text-white">' + m.name + '</td>' +
+                '<td class="py-2.5 px-3.5 font-mono text-slate-600 dark:text-slate-300">' + m.phone + '</td>' +
+                '<td class="py-2.5 px-3.5 text-center">' +
+                  '<span class="font-extrabold text-amber-600 dark:text-amber-400">' + (m.points || 0) + 'đ</span> • <span class="text-[11px] text-slate-500">' + tier.name + '</span>' +
+                '</td>' +
+                '<td class="py-2.5 px-3.5 text-center">' +
+                  (isApproved
+                    ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[10.5px] font-bold">✓ Đã duyệt</span>'
+                    : '<span class="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300 text-[10.5px] font-bold">⏳ Chờ duyệt</span>') +
+                '</td>' +
+                '<td class="py-2.5 px-3.5 text-right">' +
+                  (isApproved
+                    ? '<span class="text-[11px] text-slate-400">' + ((m.vouchers || []).filter(function(v) { return !v.used; }).length) + ' voucher</span>'
+                    : '<button type="button" onclick="approveMemberCard(\'' + m.id + '\')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer">✓ Duyệt thẻ thành viên</button>') +
+                '</td>' +
+              '</tr>'
+            );
+          }).join('');
+        }
+      }
+
+      const targetSelect = document.getElementById('issueVoucherTargetSelect');
+      if (targetSelect) {
+        const approvedList = state.members.filter(function(m) { return m.status === 'approved'; });
+        if (approvedList.length === 0) {
+          targetSelect.innerHTML = '<option value="">Chưa có thành viên nào được duyệt</option>';
+        } else {
+          targetSelect.innerHTML = approvedList.map(function(m) {
+            return '<option value="' + m.id + '">' + m.name + ' (' + m.phone + ')</option>';
+          }).join('');
+        }
+      }
+
+      const updatesListEl = document.getElementById('adminUpdatesList');
+      if (updatesListEl) {
+        updatesListEl.innerHTML = state.shopUpdates.map(function(u) {
+          return (
+            '<div class="flex items-center justify-between gap-2 text-xs p-2 rounded-lg bg-slate-50 dark:bg-slate-800/70">' +
+              '<span class="truncate font-semibold text-slate-800 dark:text-slate-200">[' + u.badge + '] ' + u.title + '</span>' +
+              '<button type="button" onclick="deleteShopUpdate(\'' + u.id + '\')" class="text-red-500 hover:underline text-[11px] shrink-0 cursor-pointer">Xóa</button>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      const lbBody = document.getElementById('shopLoyaltyLeaderboardBody');
+      if (lbBody) {
+        const sorted = state.members.slice().sort(function(a, b) {
+          return Number(b.points || 0) - Number(a.points || 0);
+        });
+        if (sorted.length === 0) {
+          lbBody.innerHTML = '<tr><td colspan="5" class="py-5 text-center text-xs text-slate-400">Chưa có dữ liệu điểm tích lũy.</td></tr>';
+        } else {
+          lbBody.innerHTML = sorted.map(function(m, idx) {
+            const rankIcon = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : '#' + (idx + 1);
+            const tier = getTierInfo(m.points);
+            return (
+              '<tr class="hover:bg-slate-50 dark:hover:bg-slate-800/60">' +
+                '<td class="py-2.5 px-3.5 font-extrabold">' + rankIcon + '</td>' +
+                '<td class="py-2.5 px-3.5 font-bold text-slate-900 dark:text-white">' + m.name + '</td>' +
+                '<td class="py-2.5 px-3.5 font-mono text-slate-600 dark:text-slate-300">' + m.phone + '</td>' +
+                '<td class="py-2.5 px-3.5 text-center">' + (m.ordersCount || 0) + ' đơn / ' + (m.cupsCount || 0) + ' ly</td>' +
+                '<td class="py-2.5 px-3.5 text-right font-extrabold text-amber-600 dark:text-amber-400">⭐ ' + (m.points || 0) + 'đ (' + tier.name + ')</td>' +
+              '</tr>'
+            );
+          }).join('');
+        }
+      }
+    }
+
+    function approveMemberCard(memberId) {
+      if (!isAdminAuthenticated()) return;
+      const member = state.members.find(function(m) { return m.id === memberId; });
+      if (!member) return;
+
+      member.status = 'approved';
+      member.vouchers = member.vouchers || [];
+
+      saveAppState();
+      renderAdminMembersView();
+      renderMemberRegistrationCard();
+      renderMemberLookupResult();
+      showToast('Đã duyệt thẻ thành viên cho ' + member.name + '! Bạn có thể tặng voucher thủ công ở mục bên dưới.', 'success');
+    }
+
+    function handleIssueVoucher(event) {
+      event.preventDefault();
+      if (!isAdminAuthenticated()) return;
+      const memberId = document.getElementById('issueVoucherTargetSelect').value;
+      const title = document.getElementById('issueVoucherTitle').value.trim();
+      const amount = Math.max(1000, parseInt(document.getElementById('issueVoucherAmount').value, 10) || 15000);
+      const minOrder = Math.max(0, parseInt(document.getElementById('issueVoucherMinOrder').value, 10) || 0);
+      const rawCode = document.getElementById('issueVoucherCode').value.trim().toUpperCase();
+      const code = rawCode || ('KOTEA' + Math.floor(10 + Math.random() * 89));
+
+      const member = state.members.find(function(m) { return m.id === memberId; });
+      if (!member) {
+        showToast('Vui lòng chọn một thành viên đã duyệt!', 'warning');
+        return;
+      }
+
+      member.vouchers = member.vouchers || [];
+      member.vouchers.unshift({
+        id: 'v_' + Date.now(),
+        code: code,
+        title: title,
+        amount: amount,
+        minOrder: minOrder,
+        used: false
+      });
+
+      saveAppState();
+      document.getElementById('issueVoucherTitle').value = '';
+      document.getElementById('issueVoucherCode').value = '';
+      renderAdminMembersView();
+      renderMemberLookupResult();
+      showToast('Đã gửi Voucher ' + code + ' vào ví của ' + member.name + '!', 'success');
+    }
+
+    function handleCreateShopUpdate(event) {
+      event.preventDefault();
+      if (!isAdminAuthenticated()) return;
+      const badge = document.getElementById('newUpdateBadge').value.trim().toUpperCase() || 'MỚI';
+      const title = document.getElementById('newUpdateTitle').value.trim();
+      const content = document.getElementById('newUpdateContent').value.trim();
+      if (!title || !content) return;
+
+      state.shopUpdates.unshift({
+        id: 'upd_' + Date.now(),
+        badge: badge,
+        title: title,
+        content: content,
+        createdAt: 'Vừa xong'
+      });
+
+      saveAppState();
+      document.getElementById('newUpdateTitle').value = '';
+      document.getElementById('newUpdateContent').value = '';
+      renderAdminMembersView();
+      renderMemberLookupResult();
+      showToast('Đã đăng cập nhật mới lên thẻ thành viên!', 'success');
+    }
+
+    function deleteShopUpdate(updateId) {
+      if (!isAdminAuthenticated()) return;
+      state.shopUpdates = state.shopUpdates.filter(function(u) { return u.id !== updateId; });
+      saveAppState();
+      renderAdminMembersView();
+      renderMemberLookupResult();
+    }
+
+    /**
+     * =========================================================================
+     * TAB 5 (SHOP): MENU, ẢNH THỰC TẾ MÓN, TOPPING & CẤU HÌNH QR QUÁN
+     * =========================================================================
+     */
+    function syncShopSettingsUI() {
+      const s = state.shopSettings;
+      const shopName = s.shopName || DEFAULT_SHOP_SETTINGS.shopName;
+      document.title = shopName;
+
+      const headerName = document.getElementById('headerShopName');
+      if (headerName) headerName.textContent = shopName;
+
+      const nameInput = document.getElementById('adminShopName');
+      const bankInput = document.getElementById('adminBankName');
+      const accNumInput = document.getElementById('adminAccountNumber');
+      const accHolderInput = document.getElementById('adminAccountHolder');
+      const previewBox = document.getElementById('adminQrPreviewBox');
+      const summaryEl = document.getElementById('adminQrBankSummary');
+
+      if (nameInput) nameInput.value = shopName;
+      if (bankInput) bankInput.value = s.bankName || '';
+      if (accNumInput) accNumInput.value = s.accountNumber || '';
+      if (accHolderInput) accHolderInput.value = s.accountHolder || '';
+      if (previewBox) previewBox.innerHTML = renderQrVisualHtml(s);
+      if (summaryEl) summaryEl.textContent = (s.bankName || '') + ' • ' + (s.accountNumber || '');
+    }
+
+    function handleQrFileUpload(event) {
+      if (!isAdminAuthenticated()) return;
+      const file = event.target.files ? event.target.files[0] : null;
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        state.shopSettings.qrImageData = e.target.result || '';
+        syncShopSettingsUI();
+        showToast('Đã tải ảnh QR. Bấm "Lưu cấu hình" để áp dụng!', 'info');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function resetDefaultQrImage() {
+      if (!isAdminAuthenticated()) return;
+      state.shopSettings.qrImageData = '';
+      syncShopSettingsUI();
+      showToast('Đã đặt lại QR mặc định.', 'info');
+    }
+
+    function saveShopSettings(event) {
+      event.preventDefault();
+      if (!isAdminAuthenticated()) return;
+      state.shopSettings = {
+        shopName: document.getElementById('adminShopName').value.trim() || DEFAULT_SHOP_SETTINGS.shopName,
+        bankName: document.getElementById('adminBankName').value.trim(),
+        accountNumber: document.getElementById('adminAccountNumber').value.trim(),
+        accountHolder: document.getElementById('adminAccountHolder').value.trim().toUpperCase(),
+        qrImageData: state.shopSettings.qrImageData || ''
+      };
+      saveAppState();
+      syncShopSettingsUI();
+      showToast('Đã lưu cấu hình quán & mã QR!', 'success');
+    }
+
+    function toggleAddDrinkForm() {
+      if (!isAdminAuthenticated()) return;
+      const form = document.getElementById('addDrinkForm');
+      if (form) form.classList.toggle('hidden');
+      state.pendingNewDrinkImage = '';
+      const statusEl = document.getElementById('newDrinkImageStatus');
+      if (statusEl) statusEl.textContent = 'Chưa chọn ảnh (dùng icon)';
+    }
+
+    function handleNewDrinkImageSelect(event) {
+      if (!isAdminAuthenticated()) return;
+      const file = event.target.files ? event.target.files[0] : null;
+      if (!file) return;
+      compressDrinkImageFile(file, function(dataUrl) {
+        state.pendingNewDrinkImage = dataUrl;
+        const statusEl = document.getElementById('newDrinkImageStatus');
+        if (statusEl) statusEl.textContent = '✓ Đã tải ảnh: ' + file.name;
+      });
+    }
+
+    function createNewDrinkItem(event) {
+      event.preventDefault();
+      if (!isAdminAuthenticated()) return;
+      const name = document.getElementById('newDrinkName').value.trim();
+      const category = document.getElementById('newDrinkCategory').value;
+      const basePrice = Math.max(1000, parseInt(document.getElementById('newDrinkPrice').value, 10) || 25000);
+      const icon = document.getElementById('newDrinkIcon').value;
+      const sizeL = Math.max(0, parseInt(document.getElementById('newDrinkSizeL').value, 10) || 0);
+      const sizeXL = Math.max(0, parseInt(document.getElementById('newDrinkSizeXL').value, 10) || 0);
+      const description = document.getElementById('newDrinkDesc').value.trim();
+      if (!name) return;
+
+      state.menuItems.push({
+        id: 'drink_' + Date.now(),
+        name: name,
+        category: category,
+        basePrice: basePrice,
+        sizePrices: { M: 0, L: sizeL, XL: sizeXL },
+        isOutOfStock: false,
+        icon: icon,
+        imageUrl: state.pendingNewDrinkImage || '',
+        description: description || 'Thức uống pha chế tươi mới mỗi ngày.'
+      });
+
+      saveAppState();
+      document.getElementById('addDrinkForm').reset();
+      state.pendingNewDrinkImage = '';
+      toggleAddDrinkForm();
+      renderCustomerMenu();
+      renderAdminDrinksTable();
+      showToast('Đã thêm món "' + name + '" vào thực đơn!', 'success');
+    }
+
+    function renderAdminDrinksTable() {
+      if (!isAdminAuthenticated()) return;
+      const tbody = document.getElementById('adminDrinksTableBody');
+      if (!tbody) return;
+
+      tbody.innerHTML = state.menuItems.map(function(item) {
+        const sizeL = Number((item.sizePrices && item.sizePrices.L) || 0);
+        const sizeXL = Number((item.sizePrices && item.sizePrices.XL) || 0);
+        const hasPhoto = Boolean(item.imageUrl);
+
+        return (
+          '<tr class="hover:bg-slate-50 dark:hover:bg-slate-800/60">' +
+            '<td class="py-2.5 px-3.5">' +
+              '<div class="flex items-center gap-2.5">' +
+                '<div class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0 overflow-hidden">' +
+                  renderDrinkThumbHtml(item, 'text-lg') +
+                '</div>' +
+                '<div class="min-w-0">' +
+                  '<div class="font-bold text-slate-900 dark:text-white">' + item.name + '</div>' +
+                  '<div class="flex items-center gap-2 mt-0.5">' +
+                    '<label class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer">' +
+                      (hasPhoto ? '📷 Đổi ảnh' : '📷 Thêm ảnh thực tế') +
+                      '<input type="file" accept="image/*" onchange="handleDrinkImageUpload(\'' + item.id + '\', event)" class="hidden" />' +
+                    '</label>' +
+                    (hasPhoto
+                      ? '<button type="button" onclick="clearDrinkImage(\'' + item.id + '\')" class="text-[10.5px] text-slate-400 hover:text-red-500 cursor-pointer">Gỡ ảnh</button>'
+                      : '') +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+            '</td>' +
+            '<td class="py-2.5 px-3"><input type="number" step="1000" min="0" value="' + item.basePrice + '" onchange="updateDrinkField(\'' + item.id + '\', \'basePrice\', this.value)" class="w-22 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold" /></td>' +
+            '<td class="py-2.5 px-3"><input type="number" step="1000" min="0" value="' + sizeL + '" onchange="updateDrinkField(\'' + item.id + '\', \'sizeL\', this.value)" class="w-20 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800" /></td>' +
+            '<td class="py-2.5 px-3"><input type="number" step="1000" min="0" value="' + sizeXL + '" onchange="updateDrinkField(\'' + item.id + '\', \'sizeXL\', this.value)" class="w-20 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800" /></td>' +
+            '<td class="py-2.5 px-3 text-center"><input type="checkbox" ' + (item.isOutOfStock ? 'checked' : '') + ' onchange="toggleDrinkOutOfStock(\'' + item.id + '\', this.checked)" class="w-4 h-4 rounded text-red-600 cursor-pointer" /></td>' +
+            '<td class="py-2.5 px-3.5 text-right"><button type="button" onclick="deleteDrinkItem(\'' + item.id + '\')" class="text-red-500 hover:underline font-bold text-[11px] cursor-pointer">Xóa</button></td>' +
+          '</tr>'
+        );
+      }).join('');
+    }
+
+    function handleDrinkImageUpload(drinkId, event) {
+      if (!isAdminAuthenticated()) return;
+      const file = event.target.files ? event.target.files[0] : null;
+      if (!file) return;
+      const drink = state.menuItems.find(function(d) { return d.id === drinkId; });
+      if (!drink) return;
+
+      compressDrinkImageFile(file, function(dataUrl) {
+        drink.imageUrl = dataUrl;
+        saveAppState();
+        renderCustomerMenu();
+        renderAdminDrinksTable();
+        showToast('Đã cập nhật ảnh thực tế cho "' + drink.name + '"!', 'success');
+      });
+    }
+
+    function clearDrinkImage(drinkId) {
+      if (!isAdminAuthenticated()) return;
+      const drink = state.menuItems.find(function(d) { return d.id === drinkId; });
+      if (!drink) return;
+      drink.imageUrl = '';
+      saveAppState();
+      renderCustomerMenu();
+      renderAdminDrinksTable();
+      showToast('Đã gỡ ảnh của "' + drink.name + '".', 'info');
+    }
+
+    function updateDrinkField(drinkId, field, rawVal) {
+      if (!isAdminAuthenticated()) return;
+      const drink = state.menuItems.find(function(d) { return d.id === drinkId; });
+      if (!drink) return;
+      const numVal = Math.max(0, parseInt(rawVal, 10) || 0);
+      drink.sizePrices = { M: 0, L: 5000, XL: 10000, ...(drink.sizePrices || {}) };
+      if (field === 'basePrice') drink.basePrice = numVal;
+      if (field === 'sizeL') drink.sizePrices.L = numVal;
+      if (field === 'sizeXL') drink.sizePrices.XL = numVal;
+      saveAppState();
+      renderCustomerMenu();
+      showToast('Đã cập nhật giá "' + drink.name + '".', 'success');
+    }
+
+    function toggleDrinkOutOfStock(drinkId, isOut) {
+      if (!isAdminAuthenticated()) return;
+      const drink = state.menuItems.find(function(d) { return d.id === drinkId; });
+      if (!drink) return;
+      drink.isOutOfStock = Boolean(isOut);
+      saveAppState();
+      renderCustomerMenu();
+      renderAdminDrinksTable();
+    }
+
+    function deleteDrinkItem(drinkId) {
+      if (!isAdminAuthenticated()) return;
+      state.menuItems = state.menuItems.filter(function(d) { return d.id !== drinkId; });
+      saveAppState();
+      renderCustomerMenu();
+      renderAdminDrinksTable();
+      showToast('Đã xóa món khỏi menu.', 'info');
+    }
+
+    function createNewTopping(event) {
+      event.preventDefault();
+      if (!isAdminAuthenticated()) return;
+      const name = document.getElementById('newToppingName').value.trim();
+      const price = Math.max(0, parseInt(document.getElementById('newToppingPrice').value, 10) || 0);
+      if (!name) return;
+
+      state.toppings.push({
+        id: 'top_' + Date.now(),
+        name: name,
+        price: price,
+        isOutOfStock: false
+      });
+      saveAppState();
+      document.getElementById('newToppingName').value = '';
+      renderAdminToppingsTable();
+      showToast('Đã thêm topping "' + name + '".', 'success');
+    }
+
+    function renderAdminToppingsTable() {
+      if (!isAdminAuthenticated()) return;
+      const tbody = document.getElementById('adminToppingsTableBody');
+      if (!tbody) return;
+
+      tbody.innerHTML = state.toppings.map(function(top) {
+        return (
+          '<tr class="hover:bg-slate-50 dark:hover:bg-slate-800/60">' +
+            '<td class="py-2.5 px-3.5 font-bold text-slate-900 dark:text-white">' + top.name + '</td>' +
+            '<td class="py-2.5 px-3"><input type="number" step="1000" min="0" value="' + top.price + '" onchange="updateToppingPrice(\'' + top.id + '\', this.value)" class="w-24 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold" /></td>' +
+            '<td class="py-2.5 px-3 text-center"><input type="checkbox" ' + (top.isOutOfStock ? 'checked' : '') + ' onchange="toggleToppingOutOfStock(\'' + top.id + '\', this.checked)" class="w-4 h-4 rounded text-red-600 cursor-pointer" /></td>' +
+            '<td class="py-2.5 px-3.5 text-right"><button type="button" onclick="deleteToppingItem(\'' + top.id + '\')" class="text-red-500 hover:underline font-bold text-[11px] cursor-pointer">Xóa</button></td>' +
+          '</tr>'
+        );
+      }).join('');
+    }
+
+    function updateToppingPrice(toppingId, rawVal) {
+      if (!isAdminAuthenticated()) return;
+      const top = state.toppings.find(function(t) { return t.id === toppingId; });
+      if (!top) return;
+      top.price = Math.max(0, parseInt(rawVal, 10) || 0);
+      saveAppState();
+      showToast('Đã cập nhật giá topping "' + top.name + '".', 'success');
+    }
+
+    function toggleToppingOutOfStock(toppingId, isOut) {
+      if (!isAdminAuthenticated()) return;
+      const top = state.toppings.find(function(t) { return t.id === toppingId; });
+      if (!top) return;
+      top.isOutOfStock = Boolean(isOut);
+      saveAppState();
+      renderAdminToppingsTable();
+    }
+
+    function deleteToppingItem(toppingId) {
+      if (!isAdminAuthenticated()) return;
+      state.toppings = state.toppings.filter(function(t) { return t.id !== toppingId; });
+      saveAppState();
+      renderAdminToppingsTable();
+    }
+
+    /**
+     * =========================================================================
+     * KHỞI CHẠY ỨNG DỤNG
+     * =========================================================================
+     */
+    window.addEventListener('DOMContentLoaded', function() {
+      loadAppState();
+
+      try {
+        const savedSessionId = localStorage.getItem(SESSION_ACCOUNT_KEY);
+        if (savedSessionId) {
+          const foundAcc = state.customerAccounts.find(function(a) { return a.id === savedSessionId; });
+          if (foundAcc) {
+            state.currentCustomerAccountId = foundAcc.id;
+            state.lookupPhone = foundAcc.phone;
+            foundAcc.isOnline = true;
+            foundAcc.lastOnlineAt = new Date().toISOString();
+            saveAppState();
+          }
+        }
+      } catch (e) {}
+
+      try {
+        const savedAdmin = sessionStorage.getItem(ADMIN_SESSION_KEY);
+        if (savedAdmin && ADMIN_ACCOUNTS[savedAdmin]) {
+          state.loggedInAdmin = savedAdmin;
+        }
+      } catch (e) {}
+
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      applyDarkModeUI(prefersDark);
+      applyAdminAccessUI();
+
+      syncShopSettingsUI();
+      updateHeaderAccountUI();
+      renderCustomerMenu();
+      renderMemberRegistrationCard();
+      renderMemberLookupResult();
+      updateCartUI();
+
+      if (!isAdminAuthenticated()) {
+        const activeAcc = getActiveCustomerAccount();
+        if (activeAcc) {
+          showToast('🟢 Chào mừng ' + activeAcc.name + ' (' + activeAcc.phone + ') quay lại!', 'success');
+        } else {
+          openCustomerAuthModal('ask');
+        }
+      }
+    });
+  </script>
+</body>
+</html>
