@@ -4040,15 +4040,35 @@
       restoreCustomerSessionOnStartup();
     });
   </script>
-</body>
-<script>
+</body><script>
 (function() {
   const CLOUD_URL = "https://firebasedatabase.app";
   const KEY = 'drink_ko_tea_clean_v5';
   let lastSyncedData = localStorage.getItem(KEY) || "";
   let isPulling = false;
 
-  // 1. Kéo dữ liệu mới từ Firebase về và cập nhật màn hình ngay lập tức
+  // Hàm vẽ lại toàn bộ giao diện trên màn hình
+  function refreshAllScreens() {
+    try {
+      if (typeof loadAppState === 'function') loadAppState();
+      if (typeof applyAdminVisibility === 'function') applyAdminVisibility();
+      if (typeof syncShopSettingsUI === 'function') syncShopSettingsUI();
+      if (typeof renderCustomerMenu === 'function') renderCustomerMenu();
+      if (typeof renderMemberRegistrationCard === 'function') renderMemberRegistrationCard();
+      if (typeof renderMemberLookupResult === 'function') renderMemberLookupResult();
+      if (typeof renderMemberTierBenefitsBoard === 'function') renderMemberTierBenefitsBoard();
+      if (typeof renderCustomerOrdersView === 'function') renderCustomerOrdersView();
+      if (typeof renderOrdersAdminView === 'function') renderOrdersAdminView();
+      if (typeof renderAdminMembersView === 'function') renderAdminMembersView();
+      if (typeof renderAdminDrinksTable === 'function') renderAdminDrinksTable();
+      if (typeof renderAdminToppingsTable === 'function') renderAdminToppingsTable();
+      if (typeof updateCartUI === 'function') updateCartUI();
+    } catch (e) {
+      console.error("Lỗi vẽ lại giao diện:", e);
+    }
+  }
+
+  // 1. Kéo dữ liệu mới nhất từ Firebase về máy
   async function syncFromFirebase() {
     if (isPulling) return;
     try {
@@ -4061,25 +4081,7 @@
           isPulling = true;
           localStorage.setItem(KEY, remoteStr);
           lastSyncedData = remoteStr;
-
-          // Cập nhật trực tiếp vào biến state đang chạy trên màn hình
-          if (typeof state !== 'undefined') {
-            if (remoteData.staffAccounts) state.staffAccounts = remoteData.staffAccounts;
-            if (remoteData.customerAccounts) state.customerAccounts = remoteData.customerAccounts;
-            if (remoteData.menuItems) state.menuItems = remoteData.menuItems;
-            if (remoteData.toppings) state.toppings = remoteData.toppings;
-            if (remoteData.shopSettings) state.shopSettings = remoteData.shopSettings;
-            if (remoteData.shopUpdates) state.shopUpdates = remoteData.shopUpdates;
-            if (remoteData.tierPerks) state.tierPerks = remoteData.tierPerks;
-            if (remoteData.orders) state.orders = remoteData.orders;
-            if (remoteData.members) state.members = remoteData.members;
-          }
-
-          // Gọi các hàm vẽ lại giao diện nếu có
-          if (typeof renderAll === 'function') renderAll();
-          else if (typeof updateUI === 'function') updateUI();
-          else window.dispatchEvent(new Event('storage'));
-          
+          refreshAllScreens();
           isPulling = false;
         }
       }
@@ -4107,7 +4109,7 @@
     }
   }
 
-  // Chạy ngay khi mở web và lặp lại mỗi 1.5 giây
+  // Chạy ngay khi mở web và kiểm tra liên tục mỗi 1.5 giây
   syncFromFirebase();
   setInterval(() => {
     syncToFirebase();
