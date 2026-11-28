@@ -309,17 +309,53 @@
     <!-- VIEW 4 (CHỈ ADMIN & NV): QUẢN LÝ ĐƠN HÀNG CỦA QUÁN & CỘNG ĐIỂM      -->
     <!-- =================================================================== -->
     <section id="view_orders" class="hidden space-y-4 animate-tabEnter">
+      <!-- BẢNG THỐNG KÊ DOANH THU NGÀY / TUẦN / THÁNG -->
+      <div class="bg-white dark:bg-slate-900 rounded-3xl border border-emerald-200/80 dark:border-slate-800 p-4 sm:p-5 shadow-xs space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div>
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[10px] font-extrabold uppercase mb-1">Báo cáo tài chính quán</span>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">📊 Doanh Thu Ngày • Tuần • Tháng</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Tự động tổng hợp từ các đơn đã giao thành công (tách riêng tiền mặt COD & chuyển khoản QR).</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="revenueDatePicker" type="date" onchange="renderRevenueDashboard()" title="Chọn ngày xem doanh thu ngày & tuần" class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200" />
+            <input id="revenueMonthPicker" type="month" onchange="renderRevenueDashboard()" title="Chọn tháng xem doanh thu tháng" class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200" />
+          </div>
+        </div>
+
+        <!-- 3 Thẻ tổng hợp Ngày / Tuần / Tháng -->
+        <div id="revenueSummaryCards" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+
+        <!-- Biểu đồ cột 7 ngày trong tuần & Cơ cấu thanh toán tháng -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 pt-1">
+          <div class="lg:col-span-7 p-3.5 rounded-2xl bg-slate-50/80 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-slate-800 dark:text-slate-200">📈 Biểu Đồ Doanh Thu 7 Ngày Trong Tuần</span>
+              <span id="revenueWeekRangeLabel" class="text-[11px] font-semibold text-slate-500"></span>
+            </div>
+            <div id="revenueWeeklyBars" class="grid grid-cols-7 gap-1.5 items-end h-32 pt-4"></div>
+          </div>
+
+          <div class="lg:col-span-5 p-3.5 rounded-2xl bg-slate-50/80 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700 space-y-2">
+            <span class="text-xs font-extrabold text-slate-800 dark:text-slate-200 block">💳 Cơ Cấu Thanh Toán & Đơn Hủy (Tháng)</span>
+            <div id="revenueMonthBreakdown" class="space-y-2 text-xs"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DANH SÁCH ĐƠN HÀNG TẠI QUÁN -->
       <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-xs space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white">🛵 Đơn Hàng Khách Đặt Tại Quán</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Bấm <strong>"Giao thành công"</strong> để hoàn tất đơn và tự động cộng điểm vào thẻ thành viên (nếu khách có thẻ).</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Bấm <strong>"Giao thành công"</strong> để cộng điểm & ghi nhận doanh thu, hoặc <strong>"Hủy đơn"</strong> kèm lý do của quán.</p>
           </div>
           <select id="orderStatusFilter" onchange="renderOrdersAdminView()" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200">
             <option value="all">Tất cả đơn</option>
             <option value="pending">Chờ giao</option>
             <option value="completed">Đã giao xong</option>
-            <option value="cancelled">Khách đã hủy</option>
+            <option value="cancelled_customer">Khách đã hủy</option>
+            <option value="cancelled_shop">Shop đã hủy</option>
           </select>
         </div>
 
@@ -1042,6 +1078,71 @@
     </div>
   </div>
 
+  <!-- ===================================================================== -->
+  <!-- 10B. MODAL SHOP HỦY ĐƠN KHÁCH & QUẢN LÝ LÝ DO SHOP TỰ THÊM            -->
+  <!-- ===================================================================== -->
+  <div id="shopCancelOrderModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeShopCancelOrderModal()">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden animate-slideUp max-h-[92vh] flex flex-col" onclick="event.stopPropagation()">
+      <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
+        <div>
+          <span class="inline-block px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 text-[10px] font-extrabold uppercase">Thao tác từ phía quán</span>
+          <h3 class="text-base font-extrabold text-slate-900 dark:text-white mt-0.5">🏪 Shop Hủy Đơn Hàng Của Khách</h3>
+        </div>
+        <button type="button" onclick="closeShopCancelOrderModal()" class="p-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 flex-1 pb-safe">
+        <p id="shopCancelOrderSummaryText" class="text-xs text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-800/80 p-3 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold"></p>
+
+        <!-- Danh sách lý do mẫu shop tự thêm -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-extrabold text-slate-700 dark:text-slate-300">Chọn nhanh lý do của shop:</label>
+            <span class="text-[10.5px] text-slate-400">Tự động lưu & đồng bộ</span>
+          </div>
+          <div id="shopCancelReasonsChips" class="flex flex-wrap gap-1.5"></div>
+
+          <!-- Ô thêm lý do mới của shop -->
+          <div class="flex items-center gap-2 pt-1">
+            <input
+              id="newShopCancelReasonInput"
+              type="text"
+              placeholder="Thêm lý do mẫu mới (VD: Quán hết trân châu đường đen)..."
+              class="flex-1 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500" />
+            <button
+              type="button"
+              onclick="addCustomShopCancelReason()"
+              class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shrink-0 cursor-pointer">
+              + Thêm lý do
+            </button>
+          </div>
+        </div>
+
+        <!-- Form xác nhận hủy -->
+        <form onsubmit="submitShopCancelOrder(event)" class="space-y-3 pt-1 border-t border-slate-100 dark:border-slate-800">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Nội dung lý do thông báo cho khách *</label>
+            <textarea
+              id="shopCancelOrderReasonInput"
+              rows="3"
+              required
+              placeholder="Chọn lý do phía trên hoặc nhập trực tiếp lý do hủy đơn..."
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-rose-500"></textarea>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="closeShopCancelOrderModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer">
+              Đóng lại
+            </button>
+            <button type="submit" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-sm cursor-pointer">
+              Xác nhận Shop hủy đơn
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast thông báo -->
   <div id="toastContainer" class="fixed top-16 right-4 z-50 space-y-2 pointer-events-none max-w-xs w-full"></div>
 
@@ -1399,6 +1500,13 @@
       legend: []
     };
 
+    const DEFAULT_SHOP_CANCEL_REASONS = [
+      'Quán tạm hết nguyên liệu pha chế cho món này',
+      'Địa chỉ giao hàng nằm ngoài phạm vi phục vụ của quán',
+      'Không liên hệ được SĐT khách hàng để xác nhận đơn',
+      'Quán đang quá tải đơn giờ cao điểm, mong khách thông cảm'
+    ];
+
     const ICE_OPTIONS = ['Đá bình thường', 'Ít đá', 'Không đá', 'Đá riêng'];
     const SUGAR_OPTIONS = ['Ngọt vừa', 'Không ngọt', 'Ngọt', 'Ít ngọt'];
 
@@ -1411,6 +1519,8 @@
       lookupPhone: '',
       customerOrderSearchPhone: '',
       cancellingOrderId: null,
+      shopCancellingOrderId: null,
+      shopCancelReasons: [],
       appliedVoucher: null,
       pendingNewDrinkImage: '',
       staffAccounts: [],
@@ -1495,6 +1605,9 @@
       state.orders = (parsed && Array.isArray(parsed.orders)) ? parsed.orders : [];
       state.members = (parsed && Array.isArray(parsed.members)) ? parsed.members : [];
       state.customerAccounts = (parsed && Array.isArray(parsed.customerAccounts)) ? parsed.customerAccounts : [];
+      state.shopCancelReasons = (parsed && Array.isArray(parsed.shopCancelReasons) && parsed.shopCancelReasons.length > 0)
+        ? parsed.shopCancelReasons
+        : JSON.parse(JSON.stringify(DEFAULT_SHOP_CANCEL_REASONS));
     }
 
     function saveAppState() {
@@ -1508,7 +1621,8 @@
           staffAccounts: state.staffAccounts,
           orders: state.orders,
           members: state.members,
-          customerAccounts: state.customerAccounts
+          customerAccounts: state.customerAccounts,
+          shopCancelReasons: state.shopCancelReasons
         }));
       } catch (e) {}
     }
@@ -1678,6 +1792,13 @@
       }, 3400);
     }
     window.showToast = showToast;
+    window.renderRevenueDashboard = renderRevenueDashboard;
+    window.pickShopCancelReason = pickShopCancelReason;
+    window.addCustomShopCancelReason = addCustomShopCancelReason;
+    window.deleteShopCancelReason = deleteShopCancelReason;
+    window.openShopCancelOrderModal = openShopCancelOrderModal;
+    window.closeShopCancelOrderModal = closeShopCancelOrderModal;
+    window.submitShopCancelOrder = submitShopCancelOrder;
 
     function toggleDarkMode() {
       state.isDarkMode = !state.isDarkMode;
@@ -2265,6 +2386,8 @@
         renderMemberTierBenefitsBoard();
       } else if (viewName === 'customerOrders') {
         renderCustomerOrdersView();
+      } else if (viewName === 'orders') {
+        renderOrdersAdminView();
       } else if (viewName === 'membersAdmin') {
         renderAdminMembersView();
       } else if (viewName === 'admin') {
@@ -2919,7 +3042,7 @@
         const isPending = o.status === 'pending';
         const isCancelled = o.status === 'cancelled';
         const statusBadge = isCancelled
-          ? '<span class="px-2.5 py-0.5 rounded-full bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300 text-[10.5px] font-extrabold">✕ Đã hủy đơn</span>'
+          ? '<span class="px-2.5 py-0.5 rounded-full bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300 text-[10.5px] font-extrabold">' + (o.cancelledBy === 'shop' ? '🏪 Quán đã hủy đơn' : '✕ Bạn đã hủy đơn') + '</span>'
           : isPending
             ? '<span class="px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[10.5px] font-extrabold">⏳ Đang chuẩn bị / Chờ giao</span>'
             : '<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 text-[10.5px] font-extrabold">✓ Đã giao thành công</span>';
@@ -2947,7 +3070,7 @@
               itemsHtml +
             '</div>' +
             (isCancelled && o.cancelReason
-              ? '<div class="p-2.5 rounded-xl bg-red-100/70 dark:bg-red-950/60 text-xs text-red-800 dark:text-red-200 font-semibold">📝 Lý do hủy: ' + o.cancelReason + '</div>'
+              ? '<div class="p-2.5 rounded-xl bg-red-100/70 dark:bg-red-950/60 text-xs text-red-800 dark:text-red-200 font-semibold">' + (o.cancelledBy === 'shop' ? '🏪 Lý do từ quán: ' : '📝 Lý do bạn hủy: ') + o.cancelReason + '</div>'
               : '') +
             '<div class="pt-1 flex items-center justify-between gap-2">' +
               '<div>' +
@@ -3302,12 +3425,287 @@
      * QUẢN LÝ ADMIN & NHÂN VIÊN: ĐƠN QUÁN, NHÂN VIÊN, KHÁCH HÀNG, THẺ & MENU
      * =========================================================================
      */
+    function getLocalDateKey(isoStr) {
+      const d = isoStr ? new Date(isoStr) : new Date();
+      if (isNaN(d.getTime())) return '';
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      return yyyy + '-' + mm + '-' + dd;
+    }
+
+    function getMondayOfWeek(dateObj) {
+      const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+      const day = d.getDay();
+      const diff = day === 0 ? -6 : 1 - day;
+      d.setDate(d.getDate() + diff);
+      d.setHours(0, 0, 0, 0);
+      return d;
+    }
+
+    function renderRevenueDashboard() {
+      const cardsEl = document.getElementById('revenueSummaryCards');
+      const barsEl = document.getElementById('revenueWeeklyBars');
+      const weekLabelEl = document.getElementById('revenueWeekRangeLabel');
+      const breakdownEl = document.getElementById('revenueMonthBreakdown');
+      if (!cardsEl || !canManageShopOrders()) return;
+
+      const dateInput = document.getElementById('revenueDatePicker');
+      const monthInput = document.getElementById('revenueMonthPicker');
+      const now = new Date();
+      const todayKey = getLocalDateKey(now.toISOString());
+      const currentMonthKey = todayKey.slice(0, 7);
+
+      if (dateInput && !dateInput.value) dateInput.value = todayKey;
+      if (monthInput && !monthInput.value) monthInput.value = currentMonthKey;
+
+      const selectedDateKey = (dateInput && dateInput.value) ? dateInput.value : todayKey;
+      const selectedMonthKey = (monthInput && monthInput.value) ? monthInput.value : currentMonthKey;
+
+      const refDate = new Date(selectedDateKey + 'T12:00:00');
+      const weekStart = getMondayOfWeek(isNaN(refDate.getTime()) ? now : refDate);
+      const weekEnd = new Date(weekStart);
+      weekEnd.setDate(weekStart.getDate() + 6);
+      weekEnd.setHours(23, 59, 59, 999);
+
+      const completedOrders = state.orders.filter(function(o) { return o.status === 'completed'; });
+
+      let dayRev = 0, dayOrders = 0, dayCups = 0;
+      let weekRev = 0, weekOrders = 0, weekCups = 0;
+      let monthRev = 0, monthOrders = 0, monthCups = 0;
+      let monthQrRev = 0, monthCodRev = 0, monthDiscount = 0;
+
+      const dailyBuckets = [0, 0, 0, 0, 0, 0, 0];
+
+      completedOrders.forEach(function(o) {
+        const tsStr = o.completedAt || o.createdAt;
+        const dObj = new Date(tsStr);
+        if (isNaN(dObj.getTime())) return;
+
+        const dKey = getLocalDateKey(tsStr);
+        const mKey = dKey.slice(0, 7);
+        const amt = Number(o.totalAmount || 0);
+        const cups = Number(o.totalCups || 0);
+
+        if (dKey === selectedDateKey) {
+          dayRev += amt;
+          dayOrders += 1;
+          dayCups += cups;
+        }
+
+        if (dObj >= weekStart && dObj <= weekEnd) {
+          weekRev += amt;
+          weekOrders += 1;
+          weekCups += cups;
+          const idx = (dObj.getDay() + 6) % 7;
+          dailyBuckets[idx] += amt;
+        }
+
+        if (mKey === selectedMonthKey) {
+          monthRev += amt;
+          monthOrders += 1;
+          monthCups += cups;
+          monthDiscount += Number(o.discount || 0);
+          if (o.paymentMethod === 'qr') monthQrRev += amt;
+          else monthCodRev += amt;
+        }
+      });
+
+      const monthCancelled = state.orders.filter(function(o) {
+        return o.status === 'cancelled' && getLocalDateKey(o.cancelledAt || o.createdAt).slice(0, 7) === selectedMonthKey;
+      });
+      const shopCancelledCount = monthCancelled.filter(function(o) { return o.cancelledBy === 'shop'; }).length;
+      const custCancelledCount = monthCancelled.length - shopCancelledCount;
+
+      cardsEl.innerHTML =
+        '<div class="p-4 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm space-y-1">' +
+          '<div class="flex items-center justify-between text-[11px] font-bold text-emerald-100">' +
+            '<span>📅 DOANH THU NGÀY (' + selectedDateKey.split('-').reverse().join('/') + ')</span>' +
+            '<span class="px-2 py-0.5 rounded-full bg-white/20">' + dayOrders + ' đơn</span>' +
+          '</div>' +
+          '<div class="text-2xl font-black tracking-tight">' + formatCurrency(dayRev) + '</div>' +
+          '<div class="text-[11px] text-emerald-50 font-semibold">Đã bán ' + dayCups + ' ly nước hoàn tất</div>' +
+        '</div>' +
+
+        '<div class="p-4 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white shadow-sm space-y-1">' +
+          '<div class="flex items-center justify-between text-[11px] font-bold text-blue-100">' +
+            '<span>🗓️ DOANH THU TUẦN (T2 – CN)</span>' +
+            '<span class="px-2 py-0.5 rounded-full bg-white/20">' + weekOrders + ' đơn</span>' +
+          '</div>' +
+          '<div class="text-2xl font-black tracking-tight">' + formatCurrency(weekRev) + '</div>' +
+          '<div class="text-[11px] text-blue-100 font-semibold">Tổng ' + weekCups + ' ly • TB ' + formatCurrency(weekOrders ? Math.round(weekRev / weekOrders) : 0) + '/đơn</div>' +
+        '</div>' +
+
+        '<div class="p-4 rounded-2xl bg-gradient-to-br from-amber-500 via-orange-500 to-rose-600 text-white shadow-sm space-y-1">' +
+          '<div class="flex items-center justify-between text-[11px] font-bold text-amber-100">' +
+            '<span>📆 DOANH THU THÁNG ' + selectedMonthKey.split('-').reverse().join('/') + '</span>' +
+            '<span class="px-2 py-0.5 rounded-full bg-white/20">' + monthOrders + ' đơn</span>' +
+          '</div>' +
+          '<div class="text-2xl font-black tracking-tight">' + formatCurrency(monthRev) + '</div>' +
+          '<div class="text-[11px] text-amber-50 font-semibold">Tổng ' + monthCups + ' ly • Voucher giảm ' + formatCurrency(monthDiscount) + '</div>' +
+        '</div>';
+
+      if (weekLabelEl) {
+        weekLabelEl.textContent = getLocalDateKey(weekStart.toISOString()).slice(5).split('-').reverse().join('/') +
+          ' → ' + getLocalDateKey(weekEnd.toISOString()).slice(5).split('-').reverse().join('/');
+      }
+
+      if (barsEl) {
+        const dayLabels = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+        const maxVal = Math.max.apply(null, dailyBuckets.concat([1]));
+        barsEl.innerHTML = dailyBuckets.map(function(val, i) {
+          const pct = val > 0 ? Math.max(14, Math.round((val / maxVal) * 100)) : 5;
+          const shortVal = val >= 1000 ? Math.round(val / 1000) + 'k' : '0';
+          return (
+            '<div class="flex flex-col items-center justify-end h-full gap-1">' +
+              '<span class="text-[9.5px] font-extrabold text-slate-600 dark:text-slate-300">' + shortVal + '</span>' +
+              '<div class="w-full max-w-[28px] rounded-t-lg ' + (val > 0 ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-slate-700') + ' transition-all" style="height:' + pct + '%"></div>' +
+              '<span class="text-[10px] font-bold text-slate-500">' + dayLabels[i] + '</span>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      if (breakdownEl) {
+        breakdownEl.innerHTML =
+          '<div class="flex items-center justify-between p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-700">' +
+            '<span class="text-slate-600 dark:text-slate-300 font-semibold">📲 Chuyển khoản QR:</span>' +
+            '<span class="font-extrabold text-emerald-600">' + formatCurrency(monthQrRev) + '</span>' +
+          '</div>' +
+          '<div class="flex items-center justify-between p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-700">' +
+            '<span class="text-slate-600 dark:text-slate-300 font-semibold">💵 Tiền mặt (COD):</span>' +
+            '<span class="font-extrabold text-blue-600">' + formatCurrency(monthCodRev) + '</span>' +
+          '</div>' +
+          '<div class="flex items-center justify-between p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-700">' +
+            '<span class="text-slate-600 dark:text-slate-300 font-semibold">✕ Đơn hủy trong tháng:</span>' +
+            '<span class="font-bold text-rose-600">' + monthCancelled.length + ' đơn (Shop: ' + shopCancelledCount + ' • Khách: ' + custCancelledCount + ')</span>' +
+          '</div>';
+      }
+    }
+
+    function renderShopCancelReasonsChips() {
+      const container = document.getElementById('shopCancelReasonsChips');
+      if (!container) return;
+      const list = Array.isArray(state.shopCancelReasons) ? state.shopCancelReasons : [];
+
+      if (list.length === 0) {
+        container.innerHTML = '<span class="text-[11px] text-slate-400 italic">Chưa có lý do mẫu nào. Hãy thêm lý do bên dưới!</span>';
+        return;
+      }
+
+      container.innerHTML = list.map(function(reason, idx) {
+        const safeAttr = reason.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        return (
+          '<div class="inline-flex items-center rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 overflow-hidden">' +
+            '<button type="button" onclick="pickShopCancelReason(\'' + safeAttr + '\')" class="px-2.5 py-1.5 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-[11px] font-semibold text-slate-700 dark:text-slate-200 text-left cursor-pointer">' +
+              reason +
+            '</button>' +
+            '<button type="button" onclick="deleteShopCancelReason(' + idx + ')" title="Xóa lý do mẫu này" class="px-2 py-1.5 text-[10px] font-bold text-slate-400 hover:text-red-600 border-l border-slate-200 dark:border-slate-700 cursor-pointer">✕</button>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    function pickShopCancelReason(reasonText) {
+      const input = document.getElementById('shopCancelOrderReasonInput');
+      if (input) {
+        input.value = reasonText;
+        input.focus();
+      }
+    }
+
+    function addCustomShopCancelReason() {
+      if (!canManageShopOrders()) return;
+      const input = document.getElementById('newShopCancelReasonInput');
+      const val = (input ? input.value : '').trim();
+      if (!val) {
+        showToast('Vui lòng nhập nội dung lý do muốn thêm!', 'warning');
+        return;
+      }
+      state.shopCancelReasons = state.shopCancelReasons || [];
+      if (!state.shopCancelReasons.includes(val)) {
+        state.shopCancelReasons.unshift(val);
+        saveAppState();
+      }
+      if (input) input.value = '';
+      renderShopCancelReasonsChips();
+      pickShopCancelReason(val);
+      showToast('Đã lưu lý do hủy mới của shop!', 'success');
+    }
+
+    function deleteShopCancelReason(idx) {
+      if (!canManageShopOrders()) return;
+      if (!Array.isArray(state.shopCancelReasons)) return;
+      state.shopCancelReasons.splice(idx, 1);
+      saveAppState();
+      renderShopCancelReasonsChips();
+    }
+
+    function openShopCancelOrderModal(orderId) {
+      if (!canManageShopOrders()) return;
+      const order = state.orders.find(function(o) { return o.id === orderId; });
+      if (!order || order.status !== 'pending') return;
+
+      state.shopCancellingOrderId = orderId;
+      document.getElementById('shopCancelOrderSummaryText').textContent =
+        'Đơn #' + order.id.slice(-5) + ' • Khách: ' + order.customerName + ' (' + order.customerPhone + ') • ' +
+        order.totalCups + ' ly (' + formatCurrency(order.totalAmount) + ')';
+      document.getElementById('shopCancelOrderReasonInput').value = '';
+      renderShopCancelReasonsChips();
+      document.getElementById('shopCancelOrderModal').classList.remove('hidden');
+    }
+
+    function closeShopCancelOrderModal() {
+      state.shopCancellingOrderId = null;
+      document.getElementById('shopCancelOrderModal').classList.add('hidden');
+    }
+
+    function submitShopCancelOrder(event) {
+      event.preventDefault();
+      if (!canManageShopOrders() || !state.shopCancellingOrderId) return;
+
+      const reason = document.getElementById('shopCancelOrderReasonInput').value.trim();
+      if (!reason) {
+        showToast('Vui lòng chọn hoặc nhập lý do shop hủy đơn!', 'error');
+        return;
+      }
+
+      const order = state.orders.find(function(o) { return o.id === state.shopCancellingOrderId; });
+      if (!order || order.status !== 'pending') {
+        closeShopCancelOrderModal();
+        return;
+      }
+
+      const staff = getActiveStaffAccount();
+      order.status = 'cancelled';
+      order.cancelledBy = 'shop';
+      order.cancelledByActor = isAdminAuthenticated() ? ('Admin (' + state.loggedInAdmin + ')') : (staff ? ('NV ' + staff.name) : 'Quán');
+      order.cancelReason = reason;
+      order.cancelledAt = new Date().toISOString();
+
+      if (order.appliedVoucher && order.appliedVoucher.memberId && order.appliedVoucher.id) {
+        const m = state.members.find(function(mem) { return mem.id === order.appliedVoucher.memberId; });
+        const v = (m && m.vouchers) ? m.vouchers.find(function(vc) { return vc.id === order.appliedVoucher.id; }) : null;
+        if (v) v.used = false;
+      }
+
+      saveAppState();
+      renderCustomerMenu();
+      renderCustomerOrdersView();
+      renderMemberLookupResult();
+      renderOrdersAdminView();
+      closeShopCancelOrderModal();
+      showToast('Shop đã hủy đơn #' + order.id.slice(-5) + ' và cập nhật lý do cho khách.', 'info');
+    }
+
     function renderOrdersAdminView() {
       const pendingPill = document.getElementById('pendingOrderPill');
       const pendingCount = state.orders.filter(function(o) { return o.status === 'pending'; }).length;
       if (pendingPill) pendingPill.textContent = pendingCount;
 
       if (!canManageShopOrders()) return;
+      renderRevenueDashboard();
+
       const container = document.getElementById('ordersAdminContainer');
       const statusFilter = document.getElementById('orderStatusFilter')?.value || 'all';
       if (!container) return;
@@ -3315,18 +3713,20 @@
       const filtered = state.orders.filter(function(o) {
         if (statusFilter === 'pending') return o.status === 'pending';
         if (statusFilter === 'completed') return o.status === 'completed';
-        if (statusFilter === 'cancelled') return o.status === 'cancelled';
+        if (statusFilter === 'cancelled_customer') return o.status === 'cancelled' && o.cancelledBy !== 'shop';
+        if (statusFilter === 'cancelled_shop') return o.status === 'cancelled' && o.cancelledBy === 'shop';
         return true;
       });
 
       if (filtered.length === 0) {
-        container.innerHTML = '<div class="col-span-full py-10 text-center text-xs text-slate-400">Chưa có đơn hàng nào.</div>';
+        container.innerHTML = '<div class="col-span-full py-10 text-center text-xs text-slate-400">Chưa có đơn hàng nào phù hợp bộ lọc.</div>';
         return;
       }
 
       container.innerHTML = filtered.map(function(o) {
         const isDone = o.status === 'completed';
         const isCancelled = o.status === 'cancelled';
+        const isShopCancelled = isCancelled && o.cancelledBy === 'shop';
         const itemsText = (o.items || []).map(function(it) {
           const tops = (it.toppings || []).map(function(t) { return t.name; }).join(', ');
           return it.qty + 'x ' + it.name + ' (' + it.size + ', ' + it.ice + ', ' + it.sugar + (tops ? ' + ' + tops : '') + ')';
@@ -3351,13 +3751,13 @@
                 '</div>' +
                 '<span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold ' +
                 (isCancelled ? 'bg-red-100 text-red-700' : (isDone ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800')) +
-                '">' + (isCancelled ? '✕ Đã hủy' : (isDone ? '✓ Đã giao' : '⏳ Chờ giao')) + '</span>' +
+                '">' + (isShopCancelled ? '🏪 Shop hủy' : (isCancelled ? '✕ Khách hủy' : (isDone ? '✓ Đã giao' : '⏳ Chờ giao'))) + '</span>' +
               '</div>' +
               '<div class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-200">' +
                 '<strong>' + o.totalCups + ' ly:</strong> ' + itemsText +
               '</div>' +
               (isCancelled && o.cancelReason
-                ? '<div class="p-2 rounded-xl bg-red-100/70 dark:bg-red-950/60 text-[11px] text-red-800 dark:text-red-200 font-semibold">Lý do khách hủy: ' + o.cancelReason + '</div>'
+                ? '<div class="p-2 rounded-xl bg-red-100/70 dark:bg-red-950/60 text-[11px] text-red-800 dark:text-red-200 font-semibold">' + (isShopCancelled ? ('🏪 Lý do quán hủy (' + (o.cancelledByActor || 'Shop') + '): ') : '👤 Lý do khách hủy: ') + o.cancelReason + '</div>'
                 : '') +
             '</div>' +
             '<div class="pt-2 border-t border-slate-200/70 dark:border-slate-700 flex items-center justify-between gap-2">' +
@@ -3366,10 +3766,13 @@
                 '<span class="text-sm font-extrabold text-emerald-600">' + formatCurrency(o.totalAmount) + '</span>' +
               '</div>' +
               (isCancelled
-                ? '<span class="text-xs font-bold text-red-500">Đơn đã hủy</span>'
+                ? '<span class="text-xs font-bold text-red-500">' + (isShopCancelled ? 'Shop đã hủy' : 'Khách đã hủy') + '</span>'
                 : isDone
                   ? '<span class="text-xs font-bold text-emerald-600">Hoàn tất (+' + o.earnedPoints + 'đ)</span>'
-                  : '<button type="button" onclick="markOrderDelivered(\'' + o.id + '\')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">✅ Giao thành công</button>') +
+                  : '<div class="flex items-center gap-1.5">' +
+                      '<button type="button" onclick="openShopCancelOrderModal(\'' + o.id + '\')" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/70 text-rose-600 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-xs font-extrabold cursor-pointer">❌ Hủy đơn</button>' +
+                      '<button type="button" onclick="markOrderDelivered(\'' + o.id + '\')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">✅ Giao thành công</button>' +
+                    '</div>') +
             '</div>' +
           '</div>'
         );
@@ -3382,6 +3785,7 @@
       if (!order || order.status !== 'pending') return;
 
       order.status = 'completed';
+      order.completedAt = new Date().toISOString();
       const phoneDigits = normalizePhone(order.customerPhone);
       const earned = Number(order.earnedPoints || 0);
       const cups = Number(order.totalCups || 0);
