@@ -4040,11 +4040,11 @@
       restoreCustomerSessionOnStartup();
     });
   </script>
-</body><script>
+<script>
 (function() {
-  const CLOUD_URL = "https://firebasedatabase.app";
+    const CLOUD_URL = "https://webkhachdathang-default-rtdb" + ".asia-southeast1.firebasedatabase.app/drink_ko_tea_clean_v5.json";
   const KEY = 'drink_ko_tea_clean_v5';
-  let lastSyncedData = localStorage.getItem(KEY) || "";
+  let lastSyncedData = "";
   let isPulling = false;
 
   // Hàm vẽ lại toàn bộ giao diện trên màn hình
@@ -4109,12 +4109,16 @@
     }
   }
 
-  // Chạy ngay khi mở web và kiểm tra liên tục mỗi 1.5 giây
-  syncFromFirebase();
-  setInterval(() => {
-    syncToFirebase();
-    syncFromFirebase();
-  }, 1500);
+  // Chạy đồng bộ ngay sau khi web tải xong 1 giây và lặp lại mỗi 1.5 giây
+  setTimeout(async () => {
+    await syncFromFirebase();
+    await syncToFirebase();
+    setInterval(() => {
+      syncToFirebase();
+      syncFromFirebase();
+    }, 1500);
+  }, 1000);
 })();
 </script>
+</body>
 </html>
