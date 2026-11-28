@@ -4041,4 +4041,78 @@
     });
   </script>
 </body>
+<script>
+(function() {
+  const CLOUD_URL = "https://firebasedatabase.app";
+  const KEY = 'drink_ko_tea_clean_v5';
+  let lastSyncedData = localStorage.getItem(KEY) || "";
+  let isPulling = false;
+
+  // 1. Kéo dữ liệu mới từ Firebase về và cập nhật màn hình ngay lập tức
+  async function syncFromFirebase() {
+    if (isPulling) return;
+    try {
+      const response = await fetch(CLOUD_URL);
+      const remoteData = await response.json();
+      
+      if (remoteData && typeof remoteData === 'object') {
+        const remoteStr = JSON.stringify(remoteData);
+        if (remoteStr !== lastSyncedData) {
+          isPulling = true;
+          localStorage.setItem(KEY, remoteStr);
+          lastSyncedData = remoteStr;
+
+          // Cập nhật trực tiếp vào biến state đang chạy trên màn hình
+          if (typeof state !== 'undefined') {
+            if (remoteData.staffAccounts) state.staffAccounts = remoteData.staffAccounts;
+            if (remoteData.customerAccounts) state.customerAccounts = remoteData.customerAccounts;
+            if (remoteData.menuItems) state.menuItems = remoteData.menuItems;
+            if (remoteData.toppings) state.toppings = remoteData.toppings;
+            if (remoteData.shopSettings) state.shopSettings = remoteData.shopSettings;
+            if (remoteData.shopUpdates) state.shopUpdates = remoteData.shopUpdates;
+            if (remoteData.tierPerks) state.tierPerks = remoteData.tierPerks;
+            if (remoteData.orders) state.orders = remoteData.orders;
+            if (remoteData.members) state.members = remoteData.members;
+          }
+
+          // Gọi các hàm vẽ lại giao diện nếu có
+          if (typeof renderAll === 'function') renderAll();
+          else if (typeof updateUI === 'function') updateUI();
+          else window.dispatchEvent(new Event('storage'));
+          
+          isPulling = false;
+        }
+      }
+    } catch (err) {
+      isPulling = false;
+      console.error("Lỗi nhận dữ liệu từ Firebase:", err);
+    }
+  }
+
+  // 2. Đẩy dữ liệu thay đổi từ máy lên Firebase
+  async function syncToFirebase() {
+    if (isPulling) return;
+    const localStr = localStorage.getItem(KEY);
+    if (localStr && localStr !== lastSyncedData) {
+      lastSyncedData = localStr;
+      try {
+        await fetch(CLOUD_URL, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: localStr
+        });
+      } catch (err) {
+        console.error("Lỗi gửi dữ liệu lên Firebase:", err);
+      }
+    }
+  }
+
+  // Chạy ngay khi mở web và lặp lại mỗi 1.5 giây
+  syncFromFirebase();
+  setInterval(() => {
+    syncToFirebase();
+    syncFromFirebase();
+  }, 1500);
+})();
+</script>
 </html>
