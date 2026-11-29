@@ -39,6 +39,11 @@
             floatSlow: {
               '0%, 100%': { transform: 'translateY(0px)' },
               '50%': { transform: 'translateY(-6px)' }
+            },
+            modalShowcase: {
+              '0%': { opacity: '0', transform: 'translateY(28px) scale(0.92)' },
+              '65%': { opacity: '1', transform: 'translateY(-4px) scale(1.01)' },
+              '100%': { opacity: '1', transform: 'translateY(0) scale(1)' }
             }
           },
           animation: {
@@ -47,7 +52,8 @@
             fadeIn: 'fadeIn 0.18s ease-out forwards',
             tabEnter: 'tabEnter 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards',
             shimmer: 'shimmer 3s infinite ease-in-out',
-            floatSlow: 'floatSlow 3.5s ease-in-out infinite'
+            floatSlow: 'floatSlow 3.5s ease-in-out infinite',
+            modalShowcase: 'modalShowcase 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards'
           }
         }
       }
@@ -123,6 +129,15 @@
             onclick="logoutAdminMode()"
             class="hidden px-2.5 py-2 rounded-xl text-[11px] font-bold bg-red-50 hover:bg-red-100 dark:bg-red-950/70 text-red-600 dark:text-red-300 border border-red-200/80 dark:border-red-800/70 transition cursor-pointer">
             Thoát quyền
+          </button>
+
+          <button
+            id="staffSoundToggleBtn"
+            type="button"
+            onclick="toggleStaffOrderSound()"
+            title="Bật / Tắt chuông báo khi có đơn mới"
+            class="hidden px-2.5 py-2 rounded-xl text-[11px] font-extrabold bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-300/80 dark:border-amber-800 transition cursor-pointer">
+            🔔 Chuông: Bật
           </button>
 
           <button
@@ -622,6 +637,10 @@
               <input type="file" accept="image/*" onchange="handleNewDrinkImageUpload(event)" class="hidden" />
             </label>
           </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <textarea id="newDrinkDetailStory" rows="2" placeholder="Câu chuyện & giới thiệu chi tiết món (hiển thị khi khách bấm 'Xem thêm')..." class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-white"></textarea>
+            <input id="newDrinkHighlights" type="text" placeholder="Điểm nổi bật (cách nhau dấu phẩy, VD: Trà ủ lạnh 12h, Đào giòn tươi)..." class="px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-white" />
+          </div>
           <div class="flex justify-end gap-2">
             <button type="button" onclick="toggleAddDrinkForm()" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-500 cursor-pointer">Hủy</button>
             <button type="submit" class="px-4 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold cursor-pointer">Lưu món</button>
@@ -674,292 +693,347 @@
   </main>
 
   <!-- ===================================================================== -->
-  <!-- 3. THANH GIỎ HÀNG NỔI PHÍA TRÊN BOTTOM NAV                            -->
+  <!-- 3. THANH GIỎ HÀNG NỔI & THANH ĐIỀU HƯỚNG MOBILE                      -->
   <!-- ===================================================================== -->
-  <div id="floatingCartBar" class="hidden fixed bottom-20 md:bottom-4 inset-x-3.5 z-30 max-w-xl mx-auto animate-slideUp">
+  <div id="floatingCartBar" class="hidden fixed bottom-20 md:bottom-5 left-3.5 right-3.5 sm:left-auto sm:right-6 sm:w-96 z-30 animate-slideUp">
     <button
       type="button"
       onclick="openCartDrawer()"
-      class="w-full bg-slate-900/95 dark:bg-emerald-950/95 backdrop-blur-md hover:bg-slate-800 text-white rounded-2xl px-4 py-3 shadow-xl border border-emerald-500/40 flex items-center justify-between gap-3 transition cursor-pointer">
+      class="w-full px-4 py-3 rounded-2xl bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 hover:from-emerald-500 hover:to-teal-500 text-white shadow-xl shadow-emerald-950/30 border border-emerald-400/40 flex items-center justify-between gap-3 cursor-pointer">
       <div class="flex items-center gap-2.5">
-        <span class="px-2 py-0.5 rounded-lg bg-emerald-600 text-xs font-extrabold"><span id="floatingCartCount">0</span> ly</span>
+        <span class="w-8 h-8 rounded-xl bg-white text-emerald-700 font-black text-xs flex items-center justify-center shadow-xs" id="floatingCartCount">0</span>
         <div class="text-left">
-          <div class="text-xs font-extrabold">Xem giỏ & Thanh toán</div>
-          <div id="floatingCartPoints" class="hidden text-[10.5px] text-amber-300 font-semibold">Tích +0 điểm</div>
+          <div class="text-xs font-extrabold">Xem giỏ hàng & Đặt đơn</div>
+          <div id="floatingCartPoints" class="hidden text-[10.5px] font-bold text-amber-200">Tích +0 điểm</div>
         </div>
       </div>
-      <div class="flex items-center gap-2">
-        <span id="floatingCartTotal" class="text-sm font-extrabold text-emerald-300">0đ</span>
-        <span class="px-2.5 py-1 rounded-xl bg-emerald-600 text-xs font-bold">Đặt đơn →</span>
+      <div class="text-right">
+        <span id="floatingCartTotal" class="text-sm font-black text-white">0đ</span>
+        <span class="block text-[10px] text-emerald-100">Thanh toán →</span>
       </div>
     </button>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- 4. THANH ĐIỀU HƯỚNG CỐ ĐỊNH DƯỚI ĐÁY MÀN HÌNH ĐIỆN THOẠI              -->
-  <!-- ===================================================================== -->
-  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-t border-slate-200/90 dark:border-slate-800 pb-safe shadow-lg">
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl border-t border-slate-200 dark:border-slate-800 z-30 pb-safe">
     <div id="mobileBottomNavGrid" class="grid grid-cols-3 h-16 max-w-lg mx-auto px-1">
-      <button id="mobTab_order" type="button" onclick="switchMainView('order')" class="flex flex-col items-center justify-center gap-0.5 text-emerald-600 dark:text-emerald-400 font-extrabold text-[11px] cursor-pointer">
-        <span class="text-lg leading-none">🛍️</span>
-        <span>Đặt Món</span>
+      <button id="mobTab_order" type="button" onclick="switchMainView('order')" class="flex flex-col items-center justify-center gap-0.5 text-emerald-600 dark:text-emerald-400 font-extrabold text-[10.5px] cursor-pointer">
+        <span class="text-base">🛍️</span>
+        <span>Đặt món</span>
       </button>
-      <button id="mobTab_customerOrders" type="button" onclick="switchMainView('customerOrders')" class="flex flex-col items-center justify-center gap-0.5 text-slate-500 dark:text-slate-400 font-semibold text-[11px] cursor-pointer">
-        <span class="text-lg leading-none">📦</span>
-        <span>Đơn Đã Đặt</span>
+      <button id="mobTab_customerOrders" type="button" onclick="switchMainView('customerOrders')" class="flex flex-col items-center justify-center gap-0.5 text-slate-500 dark:text-slate-400 font-semibold text-[10.5px] cursor-pointer">
+        <span class="text-base">📦</span>
+        <span>Đơn đặt</span>
       </button>
-      <button id="mobTab_member" type="button" onclick="switchMainView('member')" class="flex flex-col items-center justify-center gap-0.5 text-slate-500 dark:text-slate-400 font-semibold text-[11px] cursor-pointer">
-        <span class="text-lg leading-none">💳</span>
-        <span>Thẻ & Điểm</span>
+      <button id="mobTab_member" type="button" onclick="switchMainView('member')" class="flex flex-col items-center justify-center gap-0.5 text-slate-500 dark:text-slate-400 font-semibold text-[10.5px] cursor-pointer">
+        <span class="text-base">💳</span>
+        <span>Thẻ TV</span>
       </button>
-      <button id="mobTab_orders" type="button" onclick="switchMainView('orders')" class="hidden flex flex-col items-center justify-center gap-0.5 text-slate-500 dark:text-slate-400 font-semibold text-[11px] cursor-pointer">
-        <span class="text-lg leading-none">🛵</span>
-        <span>Đơn Quán</span>
+      <button id="mobTab_orders" type="button" onclick="switchMainView('orders')" class="hidden flex flex-col items-center justify-center gap-0.5 text-slate-500 dark:text-slate-400 font-semibold text-[10.5px] cursor-pointer">
+        <span class="text-base">🛵</span>
+        <span>Đơn quán</span>
       </button>
-      <button id="mobTab_membersAdmin" type="button" onclick="switchMainView('membersAdmin')" class="hidden flex flex-col items-center justify-center gap-0.5 text-slate-500 dark:text-slate-400 font-semibold text-[11px] cursor-pointer">
-        <span class="text-lg leading-none">👑</span>
-        <span>Duyệt & KH</span>
+      <button id="mobTab_membersAdmin" type="button" onclick="switchMainView('membersAdmin')" class="hidden flex flex-col items-center justify-center gap-0.5 text-slate-500 dark:text-slate-400 font-semibold text-[10.5px] cursor-pointer">
+        <span class="text-base">👑</span>
+        <span>Duyệt & NV</span>
       </button>
-      <button id="mobTab_admin" type="button" onclick="switchMainView('admin')" class="hidden flex flex-col items-center justify-center gap-0.5 text-slate-500 dark:text-slate-400 font-semibold text-[11px] cursor-pointer">
-        <span class="text-lg leading-none">⚙️</span>
-        <span>Menu & QR</span>
+      <button id="mobTab_admin" type="button" onclick="switchMainView('admin')" class="hidden flex flex-col items-center justify-center gap-0.5 text-slate-500 dark:text-slate-400 font-semibold text-[10.5px] cursor-pointer">
+        <span class="text-base">⚙️</span>
+        <span>Menu QR</span>
       </button>
     </div>
   </nav>
 
   <!-- ===================================================================== -->
-  <!-- 5. MODAL CHÀO MỪNG & ĐĂNG NHẬP CHUNG (KHÁCH, NHÂN VIÊN & ADMIN)       -->
+  <!-- 4. MODAL ĐĂNG NHẬP / ĐĂNG KÝ TÀI KHOẢN KHÁCH & QUẢN TRỊ              -->
   <!-- ===================================================================== -->
-  <div id="customerAuthModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeCustomerAuthModal()">
+  <div id="customerAuthModal" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeCustomerAuthModal()">
     <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden animate-slideUp" onclick="event.stopPropagation()">
       <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
         <div>
-          <span class="inline-block px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[10px] font-extrabold uppercase">Drink K - O Tea</span>
+          <span class="inline-block px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 text-[10px] font-extrabold uppercase">Drink K - O Tea</span>
           <h3 id="authModalTitle" class="text-base font-extrabold text-slate-900 dark:text-white mt-0.5">Chào mừng bạn ghé quán!</h3>
         </div>
         <button type="button" onclick="closeCustomerAuthModal()" class="p-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 cursor-pointer">✕</button>
       </div>
 
-      <!-- Bước 1: Hỏi khách đã có tài khoản chưa -->
-      <div id="authStep_ask" class="p-5 space-y-4">
-        <div class="p-4 rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50 dark:from-emerald-950/60 dark:to-teal-950/60 border border-emerald-200/80 dark:border-emerald-800/70 text-center space-y-1.5">
-          <div class="text-3xl">🧋</div>
-          <p class="text-sm font-extrabold text-slate-900 dark:text-white">Bạn đã có tài khoản đặt nước chưa?</p>
-          <p class="text-xs text-slate-600 dark:text-slate-300">Đăng nhập hoặc tạo tài khoản nhanh để lưu địa chỉ giao hàng và theo dõi đơn đặt nước.</p>
-        </div>
-
-        <div class="grid grid-cols-2 gap-2.5">
-          <button type="button" onclick="showCustomerAuthStep('login')" class="py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm shadow-md transition cursor-pointer">
-            ✅ Rồi, đăng nhập
-          </button>
-          <button type="button" onclick="showCustomerAuthStep('register')" class="py-3 px-4 rounded-2xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-xs sm:text-sm shadow-md transition cursor-pointer">
-            ✨ Chưa, đăng ký
-          </button>
-        </div>
-      </div>
-
-      <!-- Bước 2A: Đăng nhập chung (Khách, Nhân viên hoặc Admin) -->
-      <form id="authStep_login" onsubmit="handleUnifiedLoginSubmit(event)" class="hidden p-5 space-y-3.5">
-        <div>
-          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Tên của bạn *</label>
-          <input id="loginCustNameInput" type="text" required placeholder="Nhập tên của bạn..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500" />
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Số điện thoại *</label>
-          <input id="loginCustPhoneInput" type="password" required placeholder="Nhập số điện thoại..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500" />
-        </div>
-
-        <div id="loginNotFoundBox" class="hidden p-3 rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/80 space-y-2">
-          <p class="text-xs font-bold text-amber-900 dark:text-amber-200">⚠️ Chưa tìm thấy tài khoản khớp với thông tin này.</p>
-          <button type="button" onclick="switchToRegisterWithPrefill()" class="w-full py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-xs cursor-pointer">
-            Đăng ký ngay →
+      <div class="p-5 pb-safe">
+        <!-- Bước 1: Hỏi nhanh -->
+        <div id="authStep_ask" class="space-y-3.5 text-center">
+          <div class="text-4xl">🧋</div>
+          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            Đăng nhập hoặc tạo tài khoản bằng <strong>Số điện thoại</strong> để lưu địa chỉ giao nước, theo dõi đơn hàng và tích điểm thành viên!
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+            <button type="button" onclick="showCustomerAuthStep('login')" class="py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-sm cursor-pointer">
+              🔑 Đăng nhập ngay
+            </button>
+            <button type="button" onclick="showCustomerAuthStep('register')" class="py-3 px-4 rounded-2xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-xs shadow-sm cursor-pointer">
+              ✨ Tạo tài khoản mới
+            </button>
+          </div>
+          <button type="button" onclick="closeCustomerAuthModal()" class="text-[11px] font-semibold text-slate-400 hover:text-slate-600 cursor-pointer">
+            Xem menu trước, đăng nhập sau
           </button>
         </div>
 
-        <div class="flex items-center gap-2 pt-1">
-          <button type="button" onclick="showCustomerAuthStep('ask')" class="px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold cursor-pointer">
-            ← Quay lại
-          </button>
-          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm shadow-sm cursor-pointer">
+        <!-- Bước 2: Đăng nhập -->
+        <form id="authStep_login" onsubmit="handleUnifiedLoginSubmit(event)" class="hidden space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Tên của bạn *</label>
+            <input id="loginCustNameInput" type="text" required placeholder="Nhập tên đã đăng ký..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-medium text-slate-900 dark:text-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Số điện thoại *</label>
+            <input id="loginCustPhoneInput" type="password" required placeholder="Nhập SĐT (VD: 0909123456)..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono text-slate-900 dark:text-white" />
+          </div>
+
+          <div id="loginNotFoundBox" class="hidden p-3 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200 space-y-2">
+            <p class="font-semibold">Không tìm thấy tài khoản khớp với Tên & SĐT này.</p>
+            <button type="button" onclick="switchToRegisterWithPrefill()" class="px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-extrabold text-[11px] cursor-pointer">
+              → Chuyển sang Đăng ký mới
+            </button>
+          </div>
+
+          <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-sm cursor-pointer">
             Đăng nhập
           </button>
-        </div>
-      </form>
-
-      <!-- Bước 2B: Đăng ký tài khoản mới (Tên + SĐT 0xxxxxxxxx + OTP ngẫu nhiên trên màn hình) -->
-      <form id="authStep_register" onsubmit="handleCustomerRegisterSubmit(event)" class="hidden p-5 space-y-3.5">
-        <div>
-          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Tên hiển thị *</label>
-          <input id="regCustNameInput" type="text" required placeholder="VD: Minh Anh" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500" />
-        </div>
-
-        <div>
-          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Số điện thoại (đầu 0 + 9 số còn lại) *</label>
-          <div class="flex gap-2">
-            <input
-              id="regCustPhoneInput"
-              type="tel"
-              required
-              maxlength="10"
-              oninput="handleRegPhoneInputChanged()"
-              placeholder="VD: 0909123456"
-              class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono font-bold text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500" />
-            <button
-              id="sendRegOtpBtn"
-              type="button"
-              onclick="generateRandomOtpForRegistration()"
-              class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shrink-0 transition cursor-pointer">
-              🔐 Cấp mã OTP
-            </button>
+          <div class="flex items-center justify-between text-[11px] pt-1">
+            <button type="button" onclick="showCustomerAuthStep('register')" class="font-bold text-emerald-600 dark:text-emerald-400 cursor-pointer">+ Tạo tài khoản mới</button>
+            <button type="button" onclick="closeCustomerAuthModal()" class="text-slate-400 cursor-pointer">Đóng</button>
           </div>
-          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Mỗi số điện thoại chỉ được đăng ký 1 tài khoản duy nhất trên hệ thống.</p>
-        </div>
+        </form>
 
-        <!-- Khung hiển thị mã OTP ngẫu nhiên được hệ thống cấp & ô nhập xác nhận -->
-        <div id="regOtpVerificationBox" class="hidden p-3.5 rounded-2xl bg-emerald-50/90 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-[11px] font-bold text-emerald-900 dark:text-emerald-200">Mã OTP hệ thống cấp cho bạn:</span>
-            <span id="regOtpCountdownText" class="font-mono text-[11px] font-extrabold text-emerald-700 dark:text-emerald-300">120s</span>
-          </div>
-
-          <div class="flex items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-700">
-            <span id="regGeneratedOtpDisplay" class="font-mono text-xl font-black tracking-[0.28em] text-emerald-700 dark:text-emerald-300 select-all">------</span>
-            <button
-              type="button"
-              onclick="generateRandomOtpForRegistration()"
-              class="px-2.5 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 dark:bg-emerald-900/70 text-emerald-800 dark:text-emerald-200 text-[11px] font-extrabold cursor-pointer">
-              ↻ Đổi mã khác
-            </button>
-          </div>
-
+        <!-- Bước 3: Đăng ký mới + Cấp OTP ngẫu nhiên trực tiếp trên màn hình -->
+        <form id="authStep_register" onsubmit="handleCustomerRegisterSubmit(event)" class="hidden space-y-3">
           <div>
-            <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Nhập lại mã OTP 6 số ở trên để lưu tài khoản *</label>
-            <input
-              id="regOtpCodeInput"
-              type="text"
-              inputmode="numeric"
-              maxlength="6"
-              placeholder="••••••"
-              class="w-full px-3.5 py-2.5 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-slate-900 text-center text-base font-mono font-black tracking-[0.35em] text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500" />
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Tên hiển thị của bạn *</label>
+            <input id="regCustNameInput" type="text" required placeholder="VD: Minh Anh" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white" />
           </div>
-        </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Số điện thoại (10 số, bắt đầu bằng 0) *</label>
+            <div class="flex gap-2">
+              <input id="regCustPhoneInput" type="tel" required oninput="handleRegPhoneInputChanged()" placeholder="VD: 0909123456" class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono text-slate-900 dark:text-white" />
+              <button type="button" onclick="generateRandomOtpForRegistration()" class="px-3 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-[11px] shrink-0 cursor-pointer">
+                Cấp mã OTP
+              </button>
+            </div>
+          </div>
 
-        <div class="flex items-center gap-2 pt-1">
-          <button type="button" onclick="showCustomerAuthStep('ask')" class="px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold cursor-pointer">
-            ← Quay lại
+          <div id="regOtpVerificationBox" class="hidden p-3.5 rounded-2xl bg-emerald-50/90 dark:bg-emerald-950/50 border border-emerald-300 dark:border-emerald-800 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold text-emerald-900 dark:text-emerald-200">🔐 Mã OTP xác nhận của bạn:</span>
+              <span id="regOtpCountdownText" class="px-2 py-0.5 rounded-full bg-white dark:bg-slate-900 text-[10.5px] font-extrabold text-amber-600">120s</span>
+            </div>
+            <div class="flex items-center justify-between gap-2 bg-white dark:bg-slate-900 px-3 py-2 rounded-xl border border-emerald-200 dark:border-emerald-700">
+              <span id="regGeneratedOtpDisplay" class="font-mono text-lg font-black tracking-widest text-emerald-700 dark:text-emerald-300">------</span>
+              <button type="button" onclick="generateRandomOtpForRegistration()" class="text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer">Đổi mã khác</button>
+            </div>
+            <input id="regOtpCodeInput" type="text" maxlength="6" placeholder="Nhập lại 6 chữ số OTP ở trên..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono font-bold text-center tracking-widest text-slate-900 dark:text-white" />
+          </div>
+
+          <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-sm cursor-pointer">
+            ✅ Hoàn tất đăng ký
           </button>
-          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm shadow-sm cursor-pointer">
-            Xác nhận & Lưu tài khoản
-          </button>
-        </div>
-      </form>
+          <div class="flex items-center justify-between text-[11px] pt-1">
+            <button type="button" onclick="showCustomerAuthStep('login')" class="font-bold text-emerald-600 dark:text-emerald-400 cursor-pointer">← Đã có tài khoản? Đăng nhập</button>
+            <button type="button" onclick="closeCustomerAuthModal()" class="text-slate-400 cursor-pointer">Đóng</button>
+          </div>
+        </form>
+      </div>
     </div>
   </div>
 
   <!-- ===================================================================== -->
-  <!-- 6. MODAL HỒ SƠ TÀI KHOẢN KHÁCH & CÀI ĐẶT ĐỊA CHỈ GIAO (GÓC TRÁI)      -->
+  <!-- 5. MODAL HỒ SƠ KHÁCH HÀNG & ĐỊA CHỈ GIAO HÀNG                         -->
   <!-- ===================================================================== -->
-  <div id="customerProfileModal" class="hidden fixed inset-0 bg-slate-950/65 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeCustomerProfileModal()">
+  <div id="customerProfileModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeCustomerProfileModal()">
     <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden animate-slideUp" onclick="event.stopPropagation()">
       <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
         <div>
-          <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[10px] font-extrabold">● Đang Online</span>
-          <h3 class="text-base font-extrabold text-slate-900 dark:text-white mt-0.5">Thông Tin Tài Khoản Đặt Nước</h3>
+          <h3 id="profileCustName" class="text-base font-extrabold text-slate-900 dark:text-white">Khách hàng</h3>
+          <p id="profileCustPhone" class="text-xs font-mono text-emerald-600 dark:text-emerald-400">SĐT: --</p>
         </div>
         <button type="button" onclick="closeCustomerProfileModal()" class="p-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 cursor-pointer">✕</button>
       </div>
 
-      <form onsubmit="saveCustomerAddressPreference(event)" class="p-5 space-y-4">
-        <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
-          <div>
-            <div id="profileCustName" class="text-sm font-extrabold text-slate-900 dark:text-white">Khách hàng</div>
-            <div id="profileCustPhone" class="text-xs font-mono text-slate-500 dark:text-slate-400">0909xxxxxx</div>
-          </div>
-          <button type="button" onclick="logoutCustomerAccount()" class="px-3 py-1.5 rounded-xl bg-red-50 dark:bg-red-950/70 text-red-600 dark:text-red-300 text-xs font-bold cursor-pointer">
+      <form onsubmit="saveCustomerAddressPreference(event)" class="p-5 space-y-3.5 pb-safe">
+        <div class="space-y-2">
+          <label class="block text-xs font-extrabold text-slate-700 dark:text-slate-300">Hình thức địa chỉ giao nước:</label>
+          <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer">
+            <input type="radio" name="addressModeRadio" value="flexible" onchange="toggleProfileFixedAddressInput()" class="text-emerald-600" />
+            <div class="text-xs">
+              <div class="font-bold text-slate-900 dark:text-white">📍 Địa chỉ linh hoạt</div>
+              <div class="text-[11px] text-slate-500">Nhập địa chỉ nhận hàng mỗi lần đặt đơn</div>
+            </div>
+          </label>
+          <label class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 dark:border-slate-700 cursor-pointer">
+            <input type="radio" name="addressModeRadio" value="fixed" onchange="toggleProfileFixedAddressInput()" class="text-emerald-600" />
+            <div class="text-xs">
+              <div class="font-bold text-slate-900 dark:text-white">🏠 Địa chỉ giao cố định</div>
+              <div class="text-[11px] text-slate-500">Tự động điền sẵn địa chỉ quen thuộc khi đặt nước</div>
+            </div>
+          </label>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Địa chỉ cố định của bạn</label>
+          <input id="profileFixedAddressInput" type="text" placeholder="Số nhà, tên đường, phường/quận..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-900 dark:text-white" />
+        </div>
+
+        <div class="flex items-center gap-2 pt-1">
+          <button type="button" onclick="logoutCustomerAccount()" class="px-3.5 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 dark:bg-red-950/70 text-red-600 dark:text-red-300 text-xs font-extrabold cursor-pointer">
             Đăng xuất
           </button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm cursor-pointer">
+            💾 Lưu thiết lập
+          </button>
         </div>
-
-        <div class="space-y-2.5">
-          <label class="block text-xs font-extrabold uppercase text-slate-700 dark:text-slate-300">Cài đặt địa chỉ giao hàng</label>
-
-          <label class="flex items-start gap-2.5 p-3 rounded-2xl border border-slate-200 dark:border-slate-700 cursor-pointer">
-            <input type="radio" name="addressModeRadio" value="fixed" onchange="toggleProfileFixedAddressInput()" class="mt-0.5 text-emerald-600" />
-            <div class="flex-1 space-y-2">
-              <div class="text-xs font-extrabold text-slate-900 dark:text-white">1. Giao cố định</div>
-              <div class="text-[11px] text-slate-500 dark:text-slate-400">Lưu sẵn địa chỉ quen thuộc để tự động điền khi đặt nước.</div>
-              <input id="profileFixedAddressInput" type="text" placeholder="Nhập địa chỉ giao cố định..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-white" />
-            </div>
-          </label>
-
-          <label class="flex items-start gap-2.5 p-3 rounded-2xl border border-slate-200 dark:border-slate-700 cursor-pointer">
-            <input type="radio" name="addressModeRadio" value="flexible" onchange="toggleProfileFixedAddressInput()" class="mt-0.5 text-emerald-600" />
-            <div>
-              <div class="text-xs font-extrabold text-slate-900 dark:text-white">2. Không cố định</div>
-              <div class="text-[11px] text-slate-500 dark:text-slate-400">Tự nhập địa chỉ nhận hàng linh hoạt mỗi lần đặt món.</div>
-            </div>
-          </label>
-        </div>
-
-        <button type="submit" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm shadow-md cursor-pointer">
-          💾 Lưu cài đặt địa chỉ
-        </button>
       </form>
     </div>
   </div>
 
   <!-- ===================================================================== -->
-  <!-- 7. MODAL TÙY CHỈNH LY NƯỚC                                            -->
+  <!-- 6. MODAL TÙY CHỈNH SIZE / ĐÁ / NGỌT / TOPPING KHI CHỌN MÓN            -->
   <!-- ===================================================================== -->
-  <div id="customizeDrinkModal" class="hidden fixed inset-0 bg-slate-950/65 backdrop-blur-xs z-40 flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeCustomizeModal()">
-    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden animate-slideUp max-h-[90vh] flex flex-col" onclick="event.stopPropagation()">
-      <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
+  <div id="customizeDrinkModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeCustomizeModal()">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden animate-slideUp max-h-[92vh] flex flex-col" onclick="event.stopPropagation()">
+      <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
         <div class="flex items-center gap-3 min-w-0">
-          <div id="modalDrinkThumb" class="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950 flex items-center justify-center text-2xl shrink-0 overflow-hidden">🧋</div>
+          <div id="modalDrinkThumb" class="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-slate-800 flex items-center justify-center shrink-0 overflow-hidden"></div>
           <div class="min-w-0">
             <h3 id="modalDrinkName" class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white truncate">Tên món</h3>
-            <p id="modalDrinkDesc" class="text-xs text-slate-500 dark:text-slate-400 truncate">Mô tả</p>
+            <p id="modalDrinkDesc" class="text-[11px] text-slate-500 truncate">Mô tả món</p>
           </div>
         </div>
-        <button type="button" onclick="closeCustomizeModal()" class="p-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 cursor-pointer">✕</button>
+        <button type="button" onclick="closeCustomizeModal()" class="p-1.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 shrink-0 cursor-pointer">✕</button>
       </div>
 
       <div class="p-5 overflow-y-auto space-y-4 flex-1">
         <div>
-          <span class="block text-xs font-extrabold uppercase text-slate-700 dark:text-slate-300 mb-2">1. Chọn Size</span>
+          <label class="block text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-1.5">1. Chọn Size ly</label>
           <div id="modalSizeOptions" class="grid grid-cols-3 gap-2"></div>
         </div>
+
         <div>
-          <span class="block text-xs font-extrabold uppercase text-slate-700 dark:text-slate-300 mb-2">2. Mức Đá</span>
+          <label class="block text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-1.5">2. Mức đá</label>
           <div id="modalIceOptions" class="grid grid-cols-2 gap-2"></div>
         </div>
+
         <div>
-          <span class="block text-xs font-extrabold uppercase text-slate-700 dark:text-slate-300 mb-2">3. Mức Ngọt</span>
+          <label class="block text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-1.5">3. Độ ngọt</label>
           <div id="modalSugarOptions" class="grid grid-cols-2 gap-2"></div>
         </div>
+
         <div>
-          <span class="block text-xs font-extrabold uppercase text-slate-700 dark:text-slate-300 mb-2">4. Topping</span>
-          <div id="modalToppingOptions" class="space-y-2"></div>
+          <label class="block text-xs font-extrabold text-slate-700 dark:text-slate-300 mb-1.5">4. Topping thêm (tùy chọn)</label>
+          <div id="modalToppingOptions" class="space-y-1.5"></div>
+        </div>
+
+        <div id="modalPointPreviewRow" class="hidden p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 flex items-center justify-between text-xs">
+          <span class="font-bold text-amber-900 dark:text-amber-200">⭐ Điểm thẻ thành viên:</span>
+          <span id="modalPointPreviewText" class="font-extrabold text-amber-700 dark:text-amber-300">+1 điểm / ly</span>
         </div>
       </div>
 
-      <div class="px-5 py-3.5 bg-slate-50 dark:bg-slate-800/90 border-t border-slate-200/80 dark:border-slate-700 space-y-2.5 shrink-0 pb-safe">
-        <div id="modalPointPreviewRow" class="hidden flex items-center justify-between text-xs">
-          <span class="text-slate-500 dark:text-slate-400">Điểm tích lũy:</span>
-          <span id="modalPointPreviewText" class="font-bold text-amber-700 dark:text-amber-300">+1 điểm / ly</span>
+      <div class="px-5 py-3.5 bg-slate-50 dark:bg-slate-800/90 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3 shrink-0 pb-safe">
+        <div class="flex items-center gap-1.5 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 p-1">
+          <button type="button" onclick="changeCustomQty(-1)" class="w-8 h-8 rounded-lg font-extrabold text-sm hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">−</button>
+          <span id="modalDrinkQty" class="w-7 text-center text-sm font-black">1</span>
+          <button type="button" onclick="changeCustomQty(1)" class="w-8 h-8 rounded-lg font-extrabold text-sm text-emerald-600 hover:bg-emerald-50 dark:hover:bg-slate-800 cursor-pointer">+</button>
+        </div>
+        <button type="button" onclick="addCustomizedDrinkToCart()" class="flex-1 py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm shadow-md flex items-center justify-between gap-2 cursor-pointer">
+          <span>+ Thêm vào giỏ</span>
+          <span id="modalAddCartPrice" class="font-black">0đ</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 7B. MODAL XEM THÊM CHI TIẾT MÓN (MÀU SẮC THEO MÓN & CUSTOM ADMIN)     -->
+  <!-- ===================================================================== -->
+  <div id="drinkDetailShowcaseModal" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 transition-opacity duration-200" onclick="closeDrinkDetailShowcaseModal()">
+    <div id="drinkDetailShowcaseCard" class="bg-white dark:bg-slate-900 w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl border border-white/20 dark:border-slate-700 overflow-hidden animate-modalShowcase max-h-[92vh] flex flex-col" onclick="event.stopPropagation()">
+      <!-- Phần Header Banner tự biến đổi màu sắc theo từng loại món -->
+      <div id="drinkDetailHeroHeader" class="relative p-5 sm:p-6 bg-gradient-to-br from-emerald-500 via-teal-600 to-cyan-700 text-white shrink-0 overflow-hidden">
+        <div class="absolute -right-10 -top-10 w-44 h-44 rounded-full bg-white/15 blur-2xl pointer-events-none"></div>
+        <div class="absolute -left-10 -bottom-10 w-36 h-36 rounded-full bg-black/15 blur-2xl pointer-events-none"></div>
+        <div class="relative z-10 flex items-start justify-between gap-3">
+          <div>
+            <span id="drinkDetailCategoryBadge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-xs text-[10.5px] font-extrabold uppercase tracking-wider">Trà Trái Cây</span>
+            <h3 id="drinkDetailTitle" class="text-lg sm:text-xl font-black tracking-tight mt-1.5 leading-snug">Tên Món Nước</h3>
+            <p id="drinkDetailSubtitle" class="text-xs text-white/90 mt-0.5">Mô tả ngắn</p>
+          </div>
+          <button type="button" onclick="closeDrinkDetailShowcaseModal()" class="w-8 h-8 rounded-full bg-black/25 hover:bg-black/40 text-white flex items-center justify-center text-xs font-extrabold transition shrink-0 cursor-pointer">✕</button>
+        </div>
+      </div>
+
+      <!-- Nội dung giới thiệu chi tiết & Ảnh thực tế -->
+      <div class="p-5 overflow-y-auto space-y-4 flex-1">
+        <!-- Khung ảnh thực tế lớn -->
+        <div id="drinkDetailMediaBox" class="relative w-full h-56 sm:h-64 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 flex items-center justify-center bg-slate-100 dark:bg-slate-800 shadow-inner"></div>
+
+        <!-- Các thẻ điểm nổi bật / thông tin shop tự thêm -->
+        <div id="drinkDetailHighlightsWrap" class="flex flex-wrap gap-1.5"></div>
+
+        <!-- Bài giới thiệu chi tiết về món -->
+        <div id="drinkDetailStoryBox" class="p-4 rounded-2xl border space-y-1.5">
+          <div id="drinkDetailStoryLabel" class="text-[11px] font-extrabold uppercase tracking-wider">✨ Giới thiệu & Hương vị đặc trưng</div>
+          <p id="drinkDetailStoryText" class="text-xs sm:text-sm leading-relaxed text-slate-700 dark:text-slate-200 whitespace-pre-line"></p>
         </div>
 
-        <div class="flex items-center gap-2.5">
-          <div class="flex items-center bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl p-1 shrink-0">
-            <button type="button" onclick="changeCustomQty(-1)" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 font-extrabold cursor-pointer">−</button>
-            <span id="modalDrinkQty" class="w-8 text-center text-sm font-extrabold">1</span>
-            <button type="button" onclick="changeCustomQty(1)" class="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 font-extrabold text-emerald-600 cursor-pointer">+</button>
+        <!-- Bảng giá các size tham khảo -->
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700">
+            <div class="text-[10.5px] font-bold text-slate-500">Size M</div>
+            <div id="drinkDetailPriceM" class="text-xs sm:text-sm font-black text-slate-900 dark:text-white mt-0.5">0đ</div>
           </div>
-          <button type="button" onclick="addCustomizedDrinkToCart()" class="flex-1 py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm flex items-center justify-between transition cursor-pointer">
-            <span>+ Thêm vào giỏ</span>
-            <span id="modalAddCartPrice">25.000đ</span>
-          </button>
+          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700">
+            <div class="text-[10.5px] font-bold text-slate-500">Size L</div>
+            <div id="drinkDetailPriceL" class="text-xs sm:text-sm font-black text-slate-900 dark:text-white mt-0.5">0đ</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700">
+            <div class="text-[10.5px] font-bold text-slate-500">Size XL</div>
+            <div id="drinkDetailPriceXL" class="text-xs sm:text-sm font-black text-slate-900 dark:text-white mt-0.5">0đ</div>
+          </div>
         </div>
+
+        <!-- Khu vực Admin tự custom ảnh thực tế & thông tin giới thiệu ngay trong hộp thoại -->
+        <form id="adminEditDrinkShowcaseForm" onsubmit="saveDrinkShowcaseByAdmin(event)" class="hidden p-4 rounded-2xl bg-amber-50/80 dark:bg-amber-950/35 border border-amber-300/80 dark:border-amber-800 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-amber-900 dark:text-amber-200">🛠️ Admin Custom Giới Thiệu & Ảnh Thực Tế Món</span>
+            <label class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold cursor-pointer">
+              📷 Đổi ảnh thực tế
+              <input type="file" accept="image/*" onchange="handleShowcaseAdminImageUpload(event)" class="hidden" />
+            </label>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Mô tả ngắn ngoài menu</label>
+            <input id="adminShowcaseShortDescInput" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-white" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Bài giới thiệu chi tiết về món (Shop tự viết)</label>
+            <textarea id="adminShowcaseDetailStoryInput" rows="3" placeholder="Giới thiệu nguyên liệu, cách pha chế, hương vị đặc biệt..." class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-white"></textarea>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">Thẻ thông tin nổi bật (ngăn cách bằng dấu phẩy)</label>
+            <input id="adminShowcaseHighlightsInput" type="text" placeholder="VD: 100% Trái cây tươi, Ủ trà mới mỗi 4h, Ít calo" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-white" />
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-xs shadow-xs cursor-pointer">
+            💾 Lưu thông tin giới thiệu món
+          </button>
+        </form>
+      </div>
+
+      <!-- Footer nút hành động -->
+      <div class="px-5 py-3.5 bg-slate-50 dark:bg-slate-800/90 border-t border-slate-200/80 dark:border-slate-700 flex items-center justify-between gap-3 shrink-0 pb-safe">
+        <div>
+          <span class="text-[10.5px] font-semibold text-slate-400 block">Giá tiêu chuẩn (Size M)</span>
+          <span id="drinkDetailFooterPrice" class="text-base font-black text-emerald-600 dark:text-emerald-400">0đ</span>
+        </div>
+        <button id="drinkDetailOrderActionBtn" type="button" class="px-5 py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold text-xs sm:text-sm shadow-md transition cursor-pointer">
+          + Chọn tùy chỉnh & Đặt món
+        </button>
       </div>
     </div>
   </div>
@@ -1019,7 +1093,7 @@
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Số điện thoại *</label>
-            <input id="checkoutPhone" type="tel" required oninput="refreshCheckoutVoucherWallet()" placeholder="SĐT đặt nước & tích điểm" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white" />
+            <input id="checkoutPhone" type="tel" required oninput="refreshCheckoutVoucherWallet(); updateCheckoutSummaryUI();" placeholder="SĐT đặt nước & tích điểm" class="w-full px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs text-slate-900 dark:text-white" />
           </div>
         </div>
 
@@ -1050,14 +1124,65 @@
           </label>
         </div>
 
-        <div id="checkoutQrBox" class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center gap-3.5">
-          <div id="checkoutQrImageWrapper" class="w-28 h-28 rounded-xl bg-white p-1.5 border border-slate-200 shrink-0 flex items-center justify-center overflow-hidden"></div>
-          <div class="space-y-0.5 text-xs">
-            <div class="text-slate-500">Số tiền thanh toán:</div>
-            <div id="checkoutQrAmount" class="text-lg font-extrabold text-emerald-600">0đ</div>
-            <div id="checkoutBankInfo" class="font-bold"></div>
-            <div id="checkoutAccountNum" class="font-mono text-slate-600 dark:text-slate-300"></div>
-            <div id="checkoutAccountHolder" class="text-[11px] text-slate-500"></div>
+        <!-- Khung QR chính diện màn hình + Thông tin STK + Lời nhắn SĐT + Gửi Bill xác minh -->
+        <div id="checkoutQrBox" class="p-4 rounded-2xl bg-gradient-to-b from-emerald-50/90 to-slate-50 dark:from-emerald-950/40 dark:to-slate-800/90 border-2 border-emerald-500/50 space-y-3.5 text-center shadow-sm">
+          <div class="space-y-0.5">
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold uppercase tracking-wider">Quét mã QR để thanh toán</span>
+            <div id="checkoutQrShopTitle" class="text-sm font-black text-slate-900 dark:text-white pt-0.5">Drink K - O Tea</div>
+          </div>
+
+          <!-- Mã QR to rõ ràng đặt chính giữa -->
+          <div class="flex justify-center">
+            <div id="checkoutQrImageWrapper" class="w-56 h-56 sm:w-64 sm:h-64 rounded-2xl bg-white p-2.5 border-2 border-emerald-200 shadow-md flex items-center justify-center overflow-hidden"></div>
+          </div>
+
+          <!-- Thông tin tài khoản & lời nhắn chuyển khoản là SĐT khách -->
+          <div class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-left space-y-2 text-xs">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-1.5">
+              <span class="text-slate-500">Số tiền cần chuyển:</span>
+              <span id="checkoutQrAmount" class="text-base sm:text-lg font-black text-emerald-600">0đ</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-slate-500">Ngân hàng:</span>
+              <span id="checkoutBankInfo" class="font-extrabold text-slate-900 dark:text-white text-right"></span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-slate-500">Số tài khoản:</span>
+              <div class="flex items-center gap-1.5">
+                <span id="checkoutAccountNum" class="font-mono font-extrabold text-slate-900 dark:text-white"></span>
+                <button type="button" onclick="copyCheckoutText('stk')" class="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-emerald-100 dark:bg-slate-800 text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300 cursor-pointer">Copy</button>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-slate-500">Chủ tài khoản:</span>
+              <span id="checkoutAccountHolder" class="font-extrabold text-slate-800 dark:text-slate-200 uppercase text-right"></span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-300/80 dark:border-amber-700 flex items-center justify-between gap-2">
+              <div>
+                <div class="text-[10.5px] font-bold text-amber-800 dark:text-amber-300">💬 Lời nhắn chuyển khoản (SĐT của bạn):</div>
+                <div id="checkoutTransferNote" class="font-mono text-sm font-black text-amber-950 dark:text-amber-100">Nhập SĐT phía trên</div>
+              </div>
+              <button type="button" onclick="copyCheckoutText('note')" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 text-[11px] font-extrabold shrink-0 cursor-pointer">Copy SĐT</button>
+            </div>
+          </div>
+
+          <!-- Khu vực tải ảnh Bill chuyển khoản xác minh -->
+          <div class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-dashed border-emerald-400 dark:border-emerald-700 text-left space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold text-slate-800 dark:text-slate-200">🧾 Gửi ảnh Bill chuyển khoản xác minh *</span>
+              <span id="checkoutBillStatusBadge" class="px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 text-[10px] font-extrabold">Chưa có Bill</span>
+            </div>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">Sau khi chuyển khoản thành công, vui lòng tải ảnh chụp màn hình Bill lên để quán đối chiếu trước khi bấm hoàn thành.</p>
+            <div class="flex items-center gap-2">
+              <label class="flex-1 py-2.5 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 text-xs font-extrabold text-center cursor-pointer transition">
+                <span id="checkoutBillUploadLabel">📸 Tải ảnh Bill chuyển khoản</span>
+                <input id="checkoutBillFileInput" type="file" accept="image/*" onchange="handleCheckoutBillUpload(event)" class="hidden" />
+              </label>
+              <button id="checkoutBillClearBtn" type="button" onclick="clearCheckoutBillImage()" class="hidden px-3 py-2.5 rounded-xl bg-red-50 text-red-600 text-xs font-bold cursor-pointer">Xóa</button>
+            </div>
+            <div id="checkoutBillPreviewWrap" class="hidden pt-1 flex justify-center">
+              <img id="checkoutBillPreviewImg" src="" alt="Bill chuyển khoản" class="max-h-44 rounded-xl border border-slate-200 dark:border-slate-700 object-contain shadow-xs" />
+            </div>
           </div>
         </div>
 
@@ -1210,6 +1335,41 @@
     </div>
   </div>
 
+  <!-- ===================================================================== -->
+  <!-- 10D. MODAL THÔNG BÁO NỔ ĐƠN KHI ADMIN ĐANG CHỈNH SỬA CẤU HÌNH          -->
+  <!-- ===================================================================== -->
+  <div id="incomingOrderPromptModal" class="hidden fixed inset-0 bg-slate-950/75 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl border-2 border-amber-400 dark:border-amber-600 overflow-hidden animate-slideUp" onclick="event.stopPropagation()">
+      <div class="px-5 py-4 bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="text-xl animate-bounce">🔔</span>
+          <div>
+            <span class="block text-[10px] font-black uppercase tracking-wider opacity-85">Có đơn đặt nước mới</span>
+            <h3 class="text-base font-black leading-tight">Khách Vừa Nổ Đơn Mới!</h3>
+          </div>
+        </div>
+        <button type="button" onclick="dismissIncomingOrderPrompt()" class="w-7 h-7 rounded-full bg-black/15 hover:bg-black/25 text-slate-950 font-extrabold text-xs cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-5 space-y-3.5 pb-safe">
+        <div id="incomingOrderPromptSummary" class="p-3.5 rounded-2xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-slate-800 dark:text-slate-100 space-y-1"></div>
+
+        <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+          Bạn đang thao tác tùy chỉnh tính năng quản trị. Hệ thống đã <strong>tự động lưu nháp</strong> các ô bạn đang nhập để tránh mất dữ liệu. Bạn muốn chuyển ngay sang mục <strong>🛵 Đơn Quán</strong> để xử lý đơn chứ?
+        </p>
+
+        <div class="flex items-center gap-2 pt-1">
+          <button type="button" onclick="dismissIncomingOrderPrompt()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold cursor-pointer">
+            Ở lại sửa tiếp
+          </button>
+          <button type="button" onclick="confirmJumpToIncomingOrder()" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-md cursor-pointer">
+            🛵 Lưu nháp & Xử lý đơn
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast thông báo -->
   <div id="toastContainer" class="fixed top-16 right-4 z-50 space-y-2 pointer-events-none max-w-xs w-full"></div>
 
@@ -1264,7 +1424,9 @@
         isOutOfStock: false,
         icon: '🍑',
         imageUrl: '',
-        description: 'Trà đen ủ lạnh kết hợp đào miếng giòn ngọt, cam vàng tươi và sả thơm.'
+        description: 'Trà đen ủ lạnh kết hợp đào miếng giòn ngọt, cam vàng tươi và sả thơm.',
+        detailStory: 'Sự hòa quyện hoàn hảo giữa cốt hồng trà thượng hạng ủ lạnh suốt 8 giờ, những lát đào vàng giòn rụm ngâm mật ong, cam vàng tươi mọng nước và hương sả đập dập thanh khiết giúp giải nhiệt tức thì.',
+        highlights: ['Hồng trà ủ lạnh 8h', 'Đào miếng giòn ngọt', 'Cam vàng & sả tươi 100%']
       },
       {
         id: 'drink_2',
@@ -1275,7 +1437,9 @@
         isOutOfStock: false,
         icon: '🧋',
         imageUrl: '',
-        description: 'Hồng trà sữa béo ngậy hòa quyện đường đen nấu thủ công thơm lừng.'
+        description: 'Hồng trà sữa béo ngậy hòa quyện đường đen nấu thủ công thơm lừng.',
+        detailStory: 'Trân châu được nhào nặn và sên chậm trên lửa nhỏ cùng mật đường đen nguyên chất tạo độ dẻo dai mềm mịn, kết hợp nền trà sữa đậm vị trà không ngấy béo.',
+        highlights: ['Đường đen sên thủ công', 'Trân châu dẻo mềm', 'Đậm vị trà truyền thống']
       },
       {
         id: 'drink_3',
@@ -1286,7 +1450,9 @@
         isOutOfStock: false,
         icon: '🍈',
         imageUrl: '',
-        description: 'Mãng cầu xiêm tươi giã tay chua ngọt thanh mát, giải nhiệt tức thì.'
+        description: 'Mãng cầu xiêm tươi giã tay chua ngọt thanh mát, giải nhiệt tức thì.',
+        detailStory: 'Tuyển chọn từ những trái mãng cầu xiêm chín cây, tách múi bỏ hạt và giã tay trực tiếp khi khách gọi món để giữ trọn từng tép thịt quả chua thanh ngọt dịu.',
+        highlights: ['Giã tay tươi khi gọi món', 'Mãng cầu xiêm tuyển chọn', 'Giàu Vitamin & thanh mát']
       },
       {
         id: 'drink_4',
@@ -1297,7 +1463,9 @@
         isOutOfStock: false,
         icon: '☕',
         imageUrl: '',
-        description: 'Cà phê phin đậm đà truyền thống pha cùng sữa đặc ngọt béo.'
+        description: 'Cà phê phin đậm đà truyền thống pha cùng sữa đặc ngọt béo.',
+        detailStory: 'Hạt Robusta rang mộc Cầu Đất phối trộn Arabica thơm nồng, chiết xuất chậm qua phin truyền thống tạo lớp crema sóng sánh hòa cùng sữa đặc béo ngậy đúng điệu Sài Gòn.',
+        highlights: ['100% Cà phê rang mộc', 'Chiết xuất phin đậm đà', 'Tỉnh táo trọn ngày dài']
       },
       {
         id: 'drink_5',
@@ -1308,7 +1476,9 @@
         isOutOfStock: false,
         icon: '🧀',
         imageUrl: '',
-        description: 'Trà Oolong rang thơm phủ lớp kem phô mai mặn béo mịn màng.'
+        description: 'Trà Oolong rang thơm phủ lớp kem phô mai mặn béo mịn màng.',
+        detailStory: 'Lá trà Oolong Bảo Lộc sao nhẹ tỏa hương hoa lan dịu dàng, phủ bên trên lớp kem phô mai đánh bông mịn màng mặn nhẹ béo thơm tan ngay đầu lưỡi.',
+        highlights: ['Trà Oolong Bảo Lộc', 'Kem Cheese đánh tươi mỗi ngày', 'Hậu vị ngọt thanh']
       },
       {
         id: 'drink_6',
@@ -1319,7 +1489,9 @@
         isOutOfStock: false,
         icon: '🍊',
         imageUrl: '',
-        description: '100% cam sành tươi vắt nguyên chất giàu Vitamin C.'
+        description: '100% cam sành tươi vắt nguyên chất giàu Vitamin C.',
+        detailStory: 'Cam sành mọng nước vắt tươi nguyên chất không pha tạp hương liệu, giữ trọn vị chua ngọt tự nhiên cùng nguồn Vitamin C dồi dào tăng cường đề kháng.',
+        highlights: ['100% Cam sành nguyên chất', 'Không chất bảo quản', 'Tăng cường Vitamin C']
       }
     ];
 
@@ -1468,9 +1640,11 @@
       shopCancellingOrderId: null,
       adminDeleteHistoryMode: null,
       editingTierPerk: null,
+      showcasingDrinkId: null,
       shopCancelReasons: [],
       appliedVoucher: null,
       pendingNewDrinkImage: '',
+      pendingCheckoutBillImage: '',
       staffAccounts: [],
       customerAccounts: [],
       currentCustomerAccountId: null,
@@ -1482,6 +1656,9 @@
       orders: [],
       members: [],
       cart: [],
+      orderAlertSoundEnabled: true,
+      knownPendingOrderIds: null,
+      adminFormDrafts: {},
       regOtp: {
         code: '',
         generatedForPhone: '',
@@ -1791,6 +1968,16 @@
     window.rejectStaffWorkSession = rejectStaffWorkSession;
     window.adjustAndApproveStaffSession = adjustAndApproveStaffSession;
     window.deleteStaffWorkSession = deleteStaffWorkSession;
+    window.handleCheckoutBillUpload = handleCheckoutBillUpload;
+    window.clearCheckoutBillImage = clearCheckoutBillImage;
+    window.copyCheckoutText = copyCheckoutText;
+    window.openDrinkDetailShowcaseModal = openDrinkDetailShowcaseModal;
+    window.closeDrinkDetailShowcaseModal = closeDrinkDetailShowcaseModal;
+    window.saveDrinkShowcaseByAdmin = saveDrinkShowcaseByAdmin;
+    window.handleShowcaseAdminImageUpload = handleShowcaseAdminImageUpload;
+    window.toggleStaffOrderSound = toggleStaffOrderSound;
+    window.confirmJumpToIncomingOrder = confirmJumpToIncomingOrder;
+    window.dismissIncomingOrderPrompt = dismissIncomingOrderPrompt;
 
     function toggleDarkMode() {
       state.isDarkMode = !state.isDarkMode;
@@ -2277,6 +2464,7 @@
       const adminBadge = document.getElementById('adminModeBadge');
       const staffBadge = document.getElementById('staffModeBadge');
       const logoutBtn = document.getElementById('adminLogoutBtn');
+      const soundBtn = document.getElementById('staffSoundToggleBtn');
       const mobileGrid = document.getElementById('mobileBottomNavGrid');
       const revenueSec = document.getElementById('adminOnlyRevenueSection');
       const orderHistoryActions = document.getElementById('adminOrderHistoryActions');
@@ -2284,8 +2472,10 @@
       if (adminBadge) adminBadge.classList.toggle('hidden', !isAdmin);
       if (staffBadge) staffBadge.classList.toggle('hidden', !isStaff);
       if (logoutBtn) logoutBtn.classList.toggle('hidden', !(isAdmin || isStaff));
+      if (soundBtn) soundBtn.classList.toggle('hidden', !canSeeOrders);
       if (revenueSec) revenueSec.classList.toggle('hidden', !isAdmin);
       if (orderHistoryActions) orderHistoryActions.classList.toggle('hidden', !isAdmin);
+      updateStaffSoundButtonUI();
 
       const ordersDeskTab = document.getElementById('navTab_orders');
       const ordersMobTab = document.getElementById('mobTab_orders');
@@ -2377,12 +2567,203 @@
         renderOrdersAdminView();
       } else if (viewName === 'membersAdmin') {
         renderAdminMembersView();
+        restoreAdminDraftValues();
       } else if (viewName === 'admin') {
         syncShopSettingsUI();
         renderAdminDrinksTable();
         renderAdminToppingsTable();
+        restoreAdminDraftValues();
       }
       updateCartUI();
+    }
+
+    function updateStaffSoundButtonUI() {
+      const btn = document.getElementById('staffSoundToggleBtn');
+      if (!btn) return;
+      if (state.orderAlertSoundEnabled) {
+        btn.textContent = '🔔 Chuông: Bật';
+        btn.className = 'px-2.5 py-2 rounded-xl text-[11px] font-extrabold bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-300/80 dark:border-amber-800 transition cursor-pointer';
+      } else {
+        btn.textContent = '🔕 Chuông: Tắt';
+        btn.className = 'px-2.5 py-2 rounded-xl text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700 transition cursor-pointer';
+      }
+    }
+
+    function toggleStaffOrderSound() {
+      state.orderAlertSoundEnabled = !state.orderAlertSoundEnabled;
+      updateStaffSoundButtonUI();
+      if (state.orderAlertSoundEnabled) {
+        playIncomingOrderChime();
+        showToast('🔔 Đã bật chuông báo khi có khách đặt đơn mới!', 'success');
+      } else {
+        showToast('🔕 Đã tắt âm thanh báo đơn.', 'info');
+      }
+    }
+
+    function playIncomingOrderChime() {
+      if (!canManageShopOrders() || !state.orderAlertSoundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        if (ctx.state === 'suspended') {
+          ctx.resume();
+        }
+        const notes = [
+          { freq: 659.25, start: 0.0, duration: 0.16 },
+          { freq: 880.0, start: 0.17, duration: 0.18 },
+          { freq: 1174.66, start: 0.36, duration: 0.34 }
+        ];
+        notes.forEach(function(n) {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(n.freq, ctx.currentTime + n.start);
+          gain.gain.setValueAtTime(0.001, ctx.currentTime + n.start);
+          gain.gain.exponentialRampToValueAtTime(0.28, ctx.currentTime + n.start + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + n.start + n.duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + n.start);
+          osc.stop(ctx.currentTime + n.start + n.duration + 0.03);
+        });
+      } catch (e) {}
+    }
+
+    function isAdminCurrentlyEditingSettings() {
+      if (!isAdminAuthenticated()) return false;
+      const showcaseModal = document.getElementById('drinkDetailShowcaseModal');
+      if (showcaseModal && !showcaseModal.classList.contains('hidden')) return true;
+
+      if (state.activeView === 'admin' || state.activeView === 'membersAdmin') {
+        const activeEl = document.activeElement;
+        if (activeEl && ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeEl.tagName)) return true;
+        const addDrinkForm = document.getElementById('addDrinkForm');
+        if (addDrinkForm && !addDrinkForm.classList.contains('hidden')) return true;
+        if (state.editingTierPerk) return true;
+        const adminDraftIds = [
+          'adminTierPerkInput', 'newToppingName', 'giftVoucherCode', 'giftVoucherTitle',
+          'newUpdateTitle', 'newUpdateContent', 'newDrinkName', 'newDrinkDesc', 'newDrinkDetailStory'
+        ];
+        for (let i = 0; i < adminDraftIds.length; i++) {
+          const el = document.getElementById(adminDraftIds[i]);
+          if (el && el.value && el.value.trim().length > 0) return true;
+        }
+        if (state.activeView === 'admin') return true;
+      }
+      return false;
+    }
+
+    function saveAdminDraftValues() {
+      if (!isAdminAuthenticated()) return;
+      const draftIds = [
+        'adminShopName', 'adminBankName', 'adminAccountNumber', 'adminAccountHolder',
+        'newDrinkName', 'newDrinkCategory', 'newDrinkPrice', 'newDrinkIcon',
+        'newDrinkSizeL', 'newDrinkSizeXL', 'newDrinkDesc', 'newDrinkDetailStory', 'newDrinkHighlights',
+        'newToppingName', 'newToppingPrice',
+        'giftVoucherMemberSelect', 'giftVoucherCode', 'giftVoucherAmount', 'giftVoucherTitle', 'giftVoucherMinOrder',
+        'newUpdateBadge', 'newUpdateTitle', 'newUpdateContent',
+        'adminTierSelect', 'adminTierPerkInput',
+        'adminShowcaseShortDescInput', 'adminShowcaseDetailStoryInput', 'adminShowcaseHighlightsInput'
+      ];
+      const snapshot = {};
+      draftIds.forEach(function(id) {
+        const el = document.getElementById(id);
+        if (el) snapshot[id] = el.value;
+      });
+      const addForm = document.getElementById('addDrinkForm');
+      snapshot.__addDrinkFormOpen = Boolean(addForm && !addForm.classList.contains('hidden'));
+      state.adminFormDrafts = snapshot;
+      try {
+        sessionStorage.setItem('drink_ko_tea_admin_drafts', JSON.stringify(snapshot));
+      } catch (e) {}
+    }
+
+    function restoreAdminDraftValues() {
+      if (!isAdminAuthenticated()) return;
+      let snapshot = state.adminFormDrafts;
+      if (!snapshot || Object.keys(snapshot).length === 0) {
+        try {
+          const raw = sessionStorage.getItem('drink_ko_tea_admin_drafts');
+          if (raw) snapshot = JSON.parse(raw);
+        } catch (e) {}
+      }
+      if (!snapshot || typeof snapshot !== 'object') return;
+      if (snapshot.__addDrinkFormOpen) {
+        const addForm = document.getElementById('addDrinkForm');
+        if (addForm) addForm.classList.remove('hidden');
+      }
+      Object.keys(snapshot).forEach(function(id) {
+        if (id.indexOf('__') === 0) return;
+        const el = document.getElementById(id);
+        if (el && snapshot[id] !== undefined && snapshot[id] !== '') {
+          el.value = snapshot[id];
+        }
+      });
+    }
+
+    function triggerIncomingOrderAlertForStaff(newOrdersList) {
+      if (!canManageShopOrders() || !Array.isArray(newOrdersList) || newOrdersList.length === 0) return;
+      const latestOrder = newOrdersList[0];
+
+      playIncomingOrderChime();
+
+      if (isAdminCurrentlyEditingSettings()) {
+        saveAdminDraftValues();
+        const summaryEl = document.getElementById('incomingOrderPromptSummary');
+        if (summaryEl) {
+          summaryEl.innerHTML =
+            '<div class="font-extrabold text-amber-900 dark:text-amber-200">📦 Đơn #' + latestOrder.id.slice(-5) + ' • ' + latestOrder.customerName + ' (' + latestOrder.customerPhone + ')</div>' +
+            '<div>Số lượng: <strong>' + latestOrder.totalCups + ' ly</strong> • Tổng tiền: <strong class="text-emerald-600 dark:text-emerald-400">' + formatCurrency(latestOrder.totalAmount) + '</strong></div>' +
+            '<div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">📍 ' + latestOrder.customerAddress + '</div>';
+        }
+        const promptModal = document.getElementById('incomingOrderPromptModal');
+        if (promptModal) promptModal.classList.remove('hidden');
+        return;
+      }
+
+      if (state.activeView !== 'orders') {
+        switchMainView('orders');
+      } else {
+        renderOrdersAdminView();
+      }
+      showToast('🔔 Nổ đơn mới từ ' + latestOrder.customerName + ' (' + latestOrder.totalCups + ' ly - ' + formatCurrency(latestOrder.totalAmount) + ')!', 'warning');
+    }
+
+    function confirmJumpToIncomingOrder() {
+      saveAdminDraftValues();
+      const promptModal = document.getElementById('incomingOrderPromptModal');
+      if (promptModal) promptModal.classList.add('hidden');
+      closeDrinkDetailShowcaseModal();
+      switchMainView('orders');
+      showToast('Đã lưu nháp cấu hình & chuyển sang xử lý đơn mới!', 'info');
+    }
+
+    function dismissIncomingOrderPrompt() {
+      saveAdminDraftValues();
+      const promptModal = document.getElementById('incomingOrderPromptModal');
+      if (promptModal) promptModal.classList.add('hidden');
+      showToast('Đã giữ nguyên trang chỉnh sửa. Đơn mới vẫn hiển thị ở tab Đơn Quán.', 'info');
+    }
+
+    function checkForNewCustomerOrders() {
+      const currentPending = state.orders.filter(function(o) { return o.status === 'pending'; });
+      const currentIds = new Set(currentPending.map(function(o) { return o.id; }));
+
+      if (state.knownPendingOrderIds === null) {
+        state.knownPendingOrderIds = currentIds;
+        return;
+      }
+
+      const newlyArrived = currentPending.filter(function(o) {
+        return !state.knownPendingOrderIds.has(o.id);
+      });
+
+      state.knownPendingOrderIds = currentIds;
+
+      if (newlyArrived.length > 0 && canManageShopOrders()) {
+        triggerIncomingOrderAlertForStaff(newlyArrived);
+      }
     }
 
     function getTopSellingDrinks(limit) {
@@ -2502,26 +2883,32 @@
             '<div>' +
               (hasRealPhoto
                 ? '<div class="relative w-full h-44 bg-gradient-to-br from-emerald-50 to-amber-50 dark:from-slate-800 dark:to-slate-800 overflow-hidden">' +
-                    '<div class="w-full h-full group-hover:scale-105 transition-transform duration-500">' +
+                    '<div onclick="openDrinkDetailShowcaseModal(\'' + item.id + '\')" class="w-full h-full group-hover:scale-105 transition-transform duration-500 cursor-pointer">' +
                       renderDrinkThumbHtml(item, 'text-4xl') +
                     '</div>' +
                     '<span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-black/55 backdrop-blur-xs text-white text-[10px] font-bold">' + (item.category || '') + '</span>' +
                     pointBadgeOverlayHtml +
+                    '<button type="button" onclick="openDrinkDetailShowcaseModal(\'' + item.id + '\')" class="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-full bg-white/95 hover:bg-white text-slate-900 text-[10.5px] font-extrabold shadow-md backdrop-blur-xs flex items-center gap-1 transition active:scale-95 cursor-pointer">🔍 Xem thêm</button>' +
                   '</div>'
                 : '') +
               '<div class="p-4">' +
                 (!hasRealPhoto
                   ? '<div class="flex items-start justify-between gap-2.5 mb-3">' +
-                      '<div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-100 via-teal-50 to-amber-100/80 dark:from-emerald-950 dark:to-teal-900/60 border border-emerald-200/70 dark:border-emerald-800/70 flex items-center justify-center text-3xl shrink-0 overflow-hidden group-hover:scale-110 group-hover:-rotate-3 transition-transform duration-300">' +
+                      '<div onclick="openDrinkDetailShowcaseModal(\'' + item.id + '\')" class="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-100 via-teal-50 to-amber-100/80 dark:from-emerald-950 dark:to-teal-900/60 border border-emerald-200/70 dark:border-emerald-800/70 flex items-center justify-center text-3xl shrink-0 overflow-hidden group-hover:scale-110 group-hover:-rotate-3 transition-transform duration-300 cursor-pointer">' +
                         renderDrinkThumbHtml(item, 'text-3xl') +
                       '</div>' +
                       '<div class="flex flex-col items-end gap-1">' +
                         pointBadgeInlineHtml +
-                        '<span class="text-[10px] font-semibold text-slate-400">' + (item.category || '') + '</span>' +
+                        '<div class="flex items-center gap-1.5">' +
+                          '<span class="text-[10px] font-semibold text-slate-400">' + (item.category || '') + '</span>' +
+                          '<button type="button" onclick="openDrinkDetailShowcaseModal(\'' + item.id + '\')" class="px-2 py-0.5 rounded-full bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/80 dark:hover:bg-emerald-900 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800 text-[10px] font-extrabold transition cursor-pointer">🔍 Xem thêm</button>' +
+                        '</div>' +
                       '</div>' +
                     '</div>'
                   : '') +
-                '<h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors leading-snug">' + item.name + '</h3>' +
+                '<div class="flex items-start justify-between gap-2">' +
+                  '<h3 onclick="openDrinkDetailShowcaseModal(\'' + item.id + '\')" class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white group-hover:text-emerald-700 dark:group-hover:text-emerald-300 transition-colors leading-snug cursor-pointer">' + item.name + '</h3>' +
+                '</div>' +
                 '<p class="mt-1 text-xs text-slate-500 dark:text-slate-400 line-clamp-2 leading-relaxed">' + (item.description || '') + '</p>' +
               '</div>' +
             '</div>' +
@@ -2530,13 +2917,214 @@
                 '<span class="text-[10px] font-semibold text-slate-400 block">Giá từ</span>' +
                 '<span class="text-base font-extrabold text-emerald-600 dark:text-emerald-400">' + formatCurrency(basePrice) + '</span>' +
               '</div>' +
-              (isOut
-                ? '<span class="px-3.5 py-2 rounded-xl bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-300 border border-red-200/80 dark:border-red-800/60 text-xs font-extrabold">Hết món</span>'
-                : '<button type="button" onclick="openCustomizeDrinkModal(\'' + item.id + '\')" class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 active:scale-95 text-white text-xs font-extrabold shadow-sm shadow-emerald-600/20 transition-all cursor-pointer">+ Chọn món</button>') +
+              '<div class="flex items-center gap-1.5">' +
+                '<button type="button" onclick="openDrinkDetailShowcaseModal(\'' + item.id + '\')" class="px-2.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition cursor-pointer">Chi tiết</button>' +
+                (isOut
+                  ? '<span class="px-3.5 py-2 rounded-xl bg-red-50 dark:bg-red-950/60 text-red-600 dark:text-red-300 border border-red-200/80 dark:border-red-800/60 text-xs font-extrabold">Hết món</span>'
+                  : '<button type="button" onclick="openCustomizeDrinkModal(\'' + item.id + '\')" class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 active:scale-95 text-white text-xs font-extrabold shadow-sm shadow-emerald-600/20 transition-all cursor-pointer">+ Chọn món</button>') +
+              '</div>' +
             '</div>' +
           '</div>'
         );
       }).join('');
+    }
+
+    function getDrinkShowcaseTheme(drink) {
+      const text = ((drink.name || '') + ' ' + (drink.category || '') + ' ' + (drink.icon || '')).toLowerCase();
+      if (text.includes('cà phê') || text.includes('cafe') || text.includes('☕')) {
+        return {
+          heroGradient: 'from-amber-900 via-stone-800 to-amber-950',
+          mediaBg: 'from-amber-100 via-orange-50 to-stone-200 dark:from-amber-950/70 dark:to-stone-900',
+          storyBox: 'bg-amber-50/80 dark:bg-amber-950/30 border-amber-200/80 dark:border-amber-800/70',
+          storyLabel: 'text-amber-900 dark:text-amber-300',
+          chipClass: 'bg-amber-100 dark:bg-amber-950/80 text-amber-900 dark:text-amber-200 border-amber-300/70 dark:border-amber-800',
+          ctaGradient: 'from-amber-700 to-stone-800 hover:from-amber-600 hover:to-stone-700'
+        };
+      }
+      if (text.includes('đào') || text.includes('cam') || text.includes('🍊') || text.includes('🍑')) {
+        return {
+          heroGradient: 'from-orange-500 via-rose-500 to-amber-600',
+          mediaBg: 'from-orange-100 via-amber-50 to-rose-100 dark:from-orange-950/60 dark:to-rose-950/50',
+          storyBox: 'bg-orange-50/80 dark:bg-orange-950/30 border-orange-200/80 dark:border-orange-800/70',
+          storyLabel: 'text-orange-800 dark:text-orange-300',
+          chipClass: 'bg-orange-100 dark:bg-orange-950/80 text-orange-900 dark:text-orange-200 border-orange-300/70 dark:border-orange-800',
+          ctaGradient: 'from-orange-500 to-rose-600 hover:from-orange-400 hover:to-rose-500'
+        };
+      }
+      if (text.includes('trà sữa') || text.includes('cheese') || text.includes('đường đen') || text.includes('🧋') || text.includes('🧀')) {
+        return {
+          heroGradient: 'from-amber-600 via-yellow-600 to-orange-700',
+          mediaBg: 'from-amber-50 via-yellow-50 to-orange-100 dark:from-amber-950/50 dark:to-stone-900',
+          storyBox: 'bg-amber-50/75 dark:bg-amber-950/25 border-amber-200/80 dark:border-amber-800/70',
+          storyLabel: 'text-amber-800 dark:text-amber-300',
+          chipClass: 'bg-amber-100/90 dark:bg-amber-950/80 text-amber-900 dark:text-amber-200 border-amber-300/70 dark:border-amber-800',
+          ctaGradient: 'from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500'
+        };
+      }
+      if (text.includes('mãng cầu') || text.includes('chanh') || text.includes('trái cây') || text.includes('🍈') || text.includes('🍋')) {
+        return {
+          heroGradient: 'from-emerald-600 via-teal-600 to-lime-600',
+          mediaBg: 'from-emerald-100 via-teal-50 to-lime-100 dark:from-emerald-950/60 dark:to-teal-950/60',
+          storyBox: 'bg-emerald-50/80 dark:bg-emerald-950/30 border-emerald-200/80 dark:border-emerald-800/70',
+          storyLabel: 'text-emerald-800 dark:text-emerald-300',
+          chipClass: 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-900 dark:text-emerald-200 border-emerald-300/70 dark:border-emerald-800',
+          ctaGradient: 'from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500'
+        };
+      }
+      return {
+        heroGradient: 'from-teal-600 via-cyan-600 to-emerald-700',
+        mediaBg: 'from-teal-50 via-cyan-50 to-emerald-100 dark:from-teal-950/60 dark:to-slate-900',
+        storyBox: 'bg-teal-50/80 dark:bg-teal-950/30 border-teal-200/80 dark:border-teal-800/70',
+        storyLabel: 'text-teal-800 dark:text-teal-300',
+        chipClass: 'bg-teal-100 dark:bg-teal-950/80 text-teal-900 dark:text-teal-200 border-teal-300/70 dark:border-teal-800',
+        ctaGradient: 'from-teal-600 to-emerald-600 hover:from-teal-500 hover:to-emerald-500'
+      };
+    }
+
+    function openDrinkDetailShowcaseModal(drinkId) {
+      const drink = state.menuItems.find(function(d) { return d.id === drinkId; });
+      if (!drink) return;
+      state.showcasingDrinkId = drink.id;
+
+      const theme = getDrinkShowcaseTheme(drink);
+      const isAdmin = isAdminAuthenticated();
+      const basePrice = Number(drink.basePrice || 0);
+      const sizeL = Number((drink.sizePrices && drink.sizePrices.L) || 0);
+      const sizeXL = Number((drink.sizePrices && drink.sizePrices.XL) || 0);
+
+      const heroEl = document.getElementById('drinkDetailHeroHeader');
+      if (heroEl) {
+        heroEl.className = 'relative p-5 sm:p-6 bg-gradient-to-br ' + theme.heroGradient + ' text-white shrink-0 overflow-hidden';
+      }
+
+      document.getElementById('drinkDetailCategoryBadge').textContent = (drink.icon || '🧋') + ' ' + (drink.category || 'Thức uống');
+      document.getElementById('drinkDetailTitle').textContent = drink.name;
+      document.getElementById('drinkDetailSubtitle').textContent = drink.description || 'Pha chế tươi mới mỗi ngày tại Drink K - O Tea.';
+
+      const mediaBox = document.getElementById('drinkDetailMediaBox');
+      if (mediaBox) {
+        mediaBox.className = 'relative w-full h-56 sm:h-64 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 flex items-center justify-center bg-gradient-to-br ' + theme.mediaBg + ' shadow-inner';
+        if (drink.imageUrl) {
+          mediaBox.innerHTML =
+            '<img src="' + drink.imageUrl + '" alt="' + drink.name + '" class="w-full h-full object-cover transition-transform duration-700 hover:scale-105" />' +
+            '<span class="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-full bg-black/60 backdrop-blur-xs text-white text-[10.5px] font-bold">📸 Ảnh thực tế tại quán</span>';
+        } else {
+          mediaBox.innerHTML =
+            '<div class="text-center space-y-2 p-4">' +
+              '<div class="text-7xl animate-floatSlow select-none">' + (drink.icon || '🧋') + '</div>' +
+              '<span class="inline-block px-3 py-1 rounded-full bg-white/80 dark:bg-slate-900/80 text-slate-700 dark:text-slate-200 text-[11px] font-bold shadow-2xs">' +
+                (isAdmin ? 'Admin có thể tải ảnh thực tế bên dưới' : 'Hình minh họa đặc trưng của món') +
+              '</span>' +
+            '</div>';
+        }
+      }
+
+      const highlightsWrap = document.getElementById('drinkDetailHighlightsWrap');
+      const highlightsList = Array.isArray(drink.highlights) ? drink.highlights.filter(Boolean) : [];
+      if (highlightsWrap) {
+        highlightsWrap.innerHTML = highlightsList.map(function(tag) {
+          return '<span class="px-2.5 py-1 rounded-full border text-[11px] font-extrabold ' + theme.chipClass + '">✦ ' + tag + '</span>';
+        }).join('');
+      }
+
+      const storyBox = document.getElementById('drinkDetailStoryBox');
+      const storyLabel = document.getElementById('drinkDetailStoryLabel');
+      const storyText = document.getElementById('drinkDetailStoryText');
+      if (storyBox) storyBox.className = 'p-4 rounded-2xl border space-y-1.5 ' + theme.storyBox;
+      if (storyLabel) storyLabel.className = 'text-[11px] font-extrabold uppercase tracking-wider ' + theme.storyLabel;
+      if (storyText) {
+        storyText.textContent = (drink.detailStory && drink.detailStory.trim())
+          ? drink.detailStory
+          : (drink.description || 'Thức uống được pha chế tỉ mỉ từ nguyên liệu tươi sạch chọn lọc mỗi ngày.');
+      }
+
+      document.getElementById('drinkDetailPriceM').textContent = formatCurrency(basePrice);
+      document.getElementById('drinkDetailPriceL').textContent = formatCurrency(basePrice + sizeL);
+      document.getElementById('drinkDetailPriceXL').textContent = formatCurrency(basePrice + sizeXL);
+      document.getElementById('drinkDetailFooterPrice').textContent = formatCurrency(basePrice);
+
+      const adminForm = document.getElementById('adminEditDrinkShowcaseForm');
+      if (adminForm) {
+        adminForm.classList.toggle('hidden', !isAdmin);
+        if (isAdmin) {
+          document.getElementById('adminShowcaseShortDescInput').value = drink.description || '';
+          document.getElementById('adminShowcaseDetailStoryInput').value = drink.detailStory || '';
+          document.getElementById('adminShowcaseHighlightsInput').value = highlightsList.join(', ');
+        }
+      }
+
+      const orderBtn = document.getElementById('drinkDetailOrderActionBtn');
+      if (orderBtn) {
+        if (drink.isOutOfStock) {
+          orderBtn.disabled = true;
+          orderBtn.className = 'px-5 py-3 rounded-2xl bg-red-100 text-red-600 font-extrabold text-xs sm:text-sm cursor-not-allowed';
+          orderBtn.textContent = 'Tạm hết món';
+          orderBtn.onclick = null;
+        } else {
+          orderBtn.disabled = false;
+          orderBtn.className = 'px-5 py-3 rounded-2xl bg-gradient-to-r ' + theme.ctaGradient + ' text-white font-extrabold text-xs sm:text-sm shadow-md active:scale-95 transition cursor-pointer';
+          orderBtn.textContent = '+ Chọn tùy chỉnh & Đặt món';
+          orderBtn.onclick = function() {
+            closeDrinkDetailShowcaseModal();
+            openCustomizeDrinkModal(drink.id);
+          };
+        }
+      }
+
+      const modal = document.getElementById('drinkDetailShowcaseModal');
+      const card = document.getElementById('drinkDetailShowcaseCard');
+      if (card) {
+        card.classList.remove('animate-modalShowcase');
+        void card.offsetWidth;
+        card.classList.add('animate-modalShowcase');
+      }
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeDrinkDetailShowcaseModal() {
+      state.showcasingDrinkId = null;
+      const modal = document.getElementById('drinkDetailShowcaseModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function handleShowcaseAdminImageUpload(event) {
+      if (!isAdminAuthenticated() || !state.showcasingDrinkId) return;
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const drink = state.menuItems.find(function(d) { return d.id === state.showcasingDrinkId; });
+      if (!drink) return;
+      compressUploadedImage(file, 640, function(dataUrl) {
+        drink.imageUrl = dataUrl;
+        saveAppState();
+        renderCustomerMenu();
+        renderAdminDrinksTable();
+        openDrinkDetailShowcaseModal(drink.id);
+        showToast('Đã cập nhật ảnh thực tế cho "' + drink.name + '"!', 'success');
+      });
+    }
+
+    function saveDrinkShowcaseByAdmin(event) {
+      event.preventDefault();
+      if (!isAdminAuthenticated() || !state.showcasingDrinkId) return;
+      const drink = state.menuItems.find(function(d) { return d.id === state.showcasingDrinkId; });
+      if (!drink) return;
+
+      const shortDesc = document.getElementById('adminShowcaseShortDescInput').value.trim();
+      const detailStory = document.getElementById('adminShowcaseDetailStoryInput').value.trim();
+      const rawHighlights = document.getElementById('adminShowcaseHighlightsInput').value;
+
+      drink.description = shortDesc || drink.description;
+      drink.detailStory = detailStory;
+      drink.highlights = rawHighlights
+        .split(',')
+        .map(function(s) { return s.trim(); })
+        .filter(Boolean);
+
+      saveAppState();
+      renderCustomerMenu();
+      renderAdminDrinksTable();
+      openDrinkDetailShowcaseModal(drink.id);
+      showToast('Đã lưu thông tin giới thiệu chi tiết cho "' + drink.name + '"!', 'success');
     }
 
     function getCurrentCustomizedUnitPrice() {
@@ -2698,25 +3286,38 @@
         }
       }
 
-      document.getElementById('floatingCartCount').textContent = totals.totalCups;
+      const floatingCountEl = document.getElementById('floatingCartCount');
+      if (floatingCountEl) floatingCountEl.textContent = totals.totalCups;
+
       const floatingPtsEl = document.getElementById('floatingCartPoints');
       if (floatingPtsEl) {
         floatingPtsEl.textContent = 'Tích +' + totals.totalPoints + ' điểm';
         floatingPtsEl.classList.toggle('hidden', !showMemberPoints);
       }
-      document.getElementById('floatingCartTotal').textContent = formatCurrency(totals.subtotal);
 
-      document.getElementById('cartDrawerSubtitle').textContent = totals.totalCups + ' ly đang chọn';
-      document.getElementById('cartTotalCupsText').textContent = totals.totalCups + ' ly';
+      const floatingTotalEl = document.getElementById('floatingCartTotal');
+      if (floatingTotalEl) floatingTotalEl.textContent = formatCurrency(totals.subtotal);
+
+      const drawerSubtitleEl = document.getElementById('cartDrawerSubtitle');
+      if (drawerSubtitleEl) drawerSubtitleEl.textContent = totals.totalCups + ' ly đang chọn';
+
+      const totalCupsEl = document.getElementById('cartTotalCupsText');
+      if (totalCupsEl) totalCupsEl.textContent = totals.totalCups + ' ly';
+
       const cartPtsRow = document.getElementById('cartTotalPointsRow');
       if (cartPtsRow) {
         cartPtsRow.classList.toggle('hidden', !showMemberPoints);
       }
-      document.getElementById('cartTotalPointsText').textContent = '+' + totals.totalPoints + ' điểm';
-      document.getElementById('cartTotalAmountText').textContent = formatCurrency(totals.subtotal);
+
+      const totalPtsTextEl = document.getElementById('cartTotalPointsText');
+      if (totalPtsTextEl) totalPtsTextEl.textContent = '+' + totals.totalPoints + ' điểm';
+
+      const totalAmountEl = document.getElementById('cartTotalAmountText');
+      if (totalAmountEl) totalAmountEl.textContent = formatCurrency(totals.subtotal);
 
       const listEl = document.getElementById('cartItemsList');
       const checkoutBtn = document.getElementById('proceedCheckoutBtn');
+      if (!listEl) return;
 
       if (state.cart.length === 0) {
         if (checkoutBtn) checkoutBtn.disabled = true;
@@ -2787,6 +3388,7 @@
       if (state.cart.length === 0) return;
       closeCartDrawer();
       state.appliedVoucher = null;
+      clearCheckoutBillImage();
 
       const acc = getActiveCustomerAccount();
       const nameInput = document.getElementById('checkoutName');
@@ -2817,14 +3419,95 @@
       document.getElementById('checkoutModal').classList.add('hidden');
     }
 
+    function handleCheckoutBillUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      compressUploadedImage(file, 720, function(dataUrl) {
+        state.pendingCheckoutBillImage = dataUrl;
+        const previewWrap = document.getElementById('checkoutBillPreviewWrap');
+        const previewImg = document.getElementById('checkoutBillPreviewImg');
+        const statusBadge = document.getElementById('checkoutBillStatusBadge');
+        const uploadLabel = document.getElementById('checkoutBillUploadLabel');
+        const clearBtn = document.getElementById('checkoutBillClearBtn');
+
+        if (previewImg) previewImg.src = dataUrl;
+        if (previewWrap) previewWrap.classList.remove('hidden');
+        if (clearBtn) clearBtn.classList.remove('hidden');
+        if (uploadLabel) uploadLabel.textContent = '🔄 Đổi ảnh Bill khác';
+        if (statusBadge) {
+          statusBadge.className = 'px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[10px] font-extrabold';
+          statusBadge.textContent = '✓ Đã đính kèm Bill';
+        }
+        showToast('Đã tải ảnh Bill chuyển khoản lên!', 'success');
+      });
+    }
+
+    function clearCheckoutBillImage() {
+      state.pendingCheckoutBillImage = '';
+      const fileInput = document.getElementById('checkoutBillFileInput');
+      const previewWrap = document.getElementById('checkoutBillPreviewWrap');
+      const previewImg = document.getElementById('checkoutBillPreviewImg');
+      const statusBadge = document.getElementById('checkoutBillStatusBadge');
+      const uploadLabel = document.getElementById('checkoutBillUploadLabel');
+      const clearBtn = document.getElementById('checkoutBillClearBtn');
+
+      if (fileInput) fileInput.value = '';
+      if (previewImg) previewImg.src = '';
+      if (previewWrap) previewWrap.classList.add('hidden');
+      if (clearBtn) clearBtn.classList.add('hidden');
+      if (uploadLabel) uploadLabel.textContent = '📸 Tải ảnh Bill chuyển khoản';
+      if (statusBadge) {
+        statusBadge.className = 'px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 text-[10px] font-extrabold';
+        statusBadge.textContent = 'Chưa có Bill';
+      }
+    }
+
+    function copyCheckoutText(type) {
+      let textToCopy = '';
+      let label = '';
+      if (type === 'stk') {
+        textToCopy = String(state.shopSettings.accountNumber || '').trim();
+        label = 'số tài khoản';
+      } else {
+        const phoneVal = (document.getElementById('checkoutPhone')?.value || '').trim();
+        textToCopy = phoneVal;
+        label = 'SĐT lời nhắn chuyển khoản';
+      }
+      if (!textToCopy) {
+        showToast('Vui lòng nhập số điện thoại của bạn trước khi sao chép!', 'warning');
+        return;
+      }
+      const tempInput = document.createElement('input');
+      tempInput.value = textToCopy;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+        showToast('Đã sao chép ' + label + ': ' + textToCopy, 'success');
+      } catch (e) {
+        showToast('Không thể sao chép tự động, vui lòng bôi đen thủ công.', 'info');
+      }
+      document.body.removeChild(tempInput);
+    }
+
     function updateCheckoutSummaryUI() {
       const totals = getCartTotals();
       const s = state.shopSettings;
+      const custPhone = (document.getElementById('checkoutPhone')?.value || '').trim();
+
+      const shopTitleEl = document.getElementById('checkoutQrShopTitle');
+      if (shopTitleEl) shopTitleEl.textContent = s.shopName || 'Drink K - O Tea';
+
       document.getElementById('checkoutQrImageWrapper').innerHTML = renderQrVisualHtml(s);
       document.getElementById('checkoutQrAmount').textContent = formatCurrency(totals.finalAmount);
       document.getElementById('checkoutBankInfo').textContent = s.bankName;
-      document.getElementById('checkoutAccountNum').textContent = 'STK: ' + s.accountNumber;
+      document.getElementById('checkoutAccountNum').textContent = s.accountNumber;
       document.getElementById('checkoutAccountHolder').textContent = s.accountHolder;
+
+      const transferNoteEl = document.getElementById('checkoutTransferNote');
+      if (transferNoteEl) {
+        transferNoteEl.textContent = custPhone ? custPhone : 'Nhập SĐT của bạn ở trên';
+      }
 
       const checkoutPtsRow = document.getElementById('checkoutPointsRow');
       if (checkoutPtsRow) {
@@ -2919,6 +3602,11 @@
         return;
       }
 
+      if (paymentMethod === 'qr' && !state.pendingCheckoutBillImage) {
+        showToast('Vui lòng gửi ảnh Bill chuyển khoản xác minh trước khi bấm Hoàn tất đặt đơn!', 'error');
+        return;
+      }
+
       const totals = getCartTotals();
       const nowIso = new Date().toISOString();
 
@@ -2946,6 +3634,8 @@
         hasCustomerAccount: Boolean(acc),
         addressMode: acc ? acc.addressMode : 'flexible',
         paymentMethod: paymentMethod,
+        transferBillImage: paymentMethod === 'qr' ? state.pendingCheckoutBillImage : '',
+        transferNote: paymentMethod === 'qr' ? customerPhone : '',
         items: JSON.parse(JSON.stringify(state.cart)),
         totalCups: totals.totalCups,
         subtotal: totals.subtotal,
@@ -2961,6 +3651,7 @@
       state.orders.unshift(newOrder);
       state.cart = [];
       state.appliedVoucher = null;
+      clearCheckoutBillImage();
       state.lookupPhone = customerPhone;
       state.customerOrderSearchPhone = customerPhone;
       saveAppState();
@@ -2968,6 +3659,7 @@
       renderCustomerMenu();
       renderCustomerOrdersView();
       if (canManageShopOrders()) renderOrdersAdminView();
+      checkForNewCustomerOrders();
       closeCheckoutModal();
       showToast('Đặt thành công ' + totals.totalCups + ' ly! Xem chi tiết tại mục Đơn Đã Đặt.', 'success');
     }
@@ -3807,6 +4499,17 @@
               '<div class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-200">' +
                 '<strong>' + o.totalCups + ' ly:</strong> ' + itemsText +
               '</div>' +
+              (o.paymentMethod === 'qr' && o.transferBillImage
+                ? '<div class="p-2.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 space-y-1.5">' +
+                    '<div class="flex items-center justify-between text-[11px] font-extrabold text-emerald-800 dark:text-emerald-300">' +
+                      '<span>🧾 Bill chuyển khoản khách gửi</span>' +
+                      '<span>Lời nhắn SĐT: ' + (o.transferNote || o.customerPhone) + '</span>' +
+                    '</div>' +
+                    '<a href="' + o.transferBillImage + '" target="_blank" rel="noopener" class="block">' +
+                      '<img src="' + o.transferBillImage + '" alt="Bill chuyển khoản" class="max-h-36 rounded-lg border border-emerald-200 dark:border-emerald-700 object-contain bg-white" />' +
+                    '</a>' +
+                  '</div>'
+                : '') +
               (isCancelled && o.cancelReason
                 ? '<div class="p-2 rounded-xl bg-red-100/70 dark:bg-red-950/60 text-[11px] text-red-800 dark:text-red-200 font-semibold">' + (isShopCancelled ? ('🏪 Lý do quán hủy (' + (o.cancelledByActor || 'Shop') + '): ') : '👤 Lý do khách hủy: ') + o.cancelReason + '</div>'
                 : '') +
@@ -4681,6 +5384,9 @@
       const sizeL = Math.max(0, parseInt(document.getElementById('newDrinkSizeL').value, 10) || 0);
       const sizeXL = Math.max(0, parseInt(document.getElementById('newDrinkSizeXL').value, 10) || 0);
       const description = document.getElementById('newDrinkDesc').value.trim();
+      const detailStory = (document.getElementById('newDrinkDetailStory')?.value || '').trim();
+      const highlightsRaw = (document.getElementById('newDrinkHighlights')?.value || '');
+      const highlights = highlightsRaw.split(',').map(function(s) { return s.trim(); }).filter(Boolean);
 
       state.menuItems.push({
         id: 'drink_' + Date.now(),
@@ -4691,7 +5397,9 @@
         isOutOfStock: false,
         icon: icon,
         imageUrl: state.pendingNewDrinkImage || '',
-        description: description || 'Pha chế tươi mới mỗi ngày.'
+        description: description || 'Pha chế tươi mới mỗi ngày.',
+        detailStory: detailStory || description || 'Pha chế tươi mới mỗi ngày từ nguyên liệu chọn lọc tại Drink K - O Tea.',
+        highlights: highlights
       });
 
       state.pendingNewDrinkImage = '';
@@ -4725,6 +5433,7 @@
                       (hasImg ? '📷 Đổi ảnh' : '📷 Thêm ảnh thực tế') +
                       '<input type="file" accept="image/*" onchange="handleExistingDrinkImageUpload(\'' + item.id + '\', event)" class="hidden" />' +
                     '</label>' +
+                    '<button type="button" onclick="openDrinkDetailShowcaseModal(\'' + item.id + '\')" class="text-[10.5px] font-bold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer">✏️ Sửa giới thiệu</button>' +
                     (hasImg ? '<button type="button" onclick="clearExistingDrinkImage(\'' + item.id + '\')" class="text-[10.5px] text-slate-400 hover:text-red-500 cursor-pointer">Gỡ ảnh</button>' : '') +
                   '</div>' +
                 '</div>' +
@@ -4841,7 +5550,9 @@
           renderAdminMembersView();
           renderAdminDrinksTable();
           renderAdminToppingsTable();
+          restoreAdminDraftValues();
           updateCartUI();
+          checkForNewCustomerOrders();
         } catch (e) {}
       }
 
@@ -4905,6 +5616,7 @@
       renderAdminToppingsTable();
       updateCartUI();
       restoreCustomerSessionOnStartup();
+      checkForNewCustomerOrders();
       setupRealtimeCloudSync();
       setInterval(updateLiveStaffTimers, 1000);
     });
