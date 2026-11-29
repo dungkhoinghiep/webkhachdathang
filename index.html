@@ -105,6 +105,7 @@
             <div class="min-w-0">
               <div class="flex items-center gap-1.5">
                 <h1 id="headerShopName" class="text-sm sm:text-base font-black bg-gradient-to-r from-emerald-900 via-teal-800 to-emerald-700 dark:from-white dark:via-emerald-200 dark:to-teal-300 bg-clip-text text-transparent tracking-tight truncate">Drink K - O Tea</h1>
+                <span id="cloudSyncStatusBadge" title="Trạng thái đồng bộ dữ liệu các thiết bị" class="px-1.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 text-[9.5px] font-extrabold shrink-0">⏳ Đang nối...</span>
                 <span id="adminModeBadge" class="hidden px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[10px] font-extrabold shrink-0">ADMIN</span>
                 <span id="staffModeBadge" class="hidden px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-800 dark:text-blue-300 text-[10px] font-extrabold shrink-0">NHÂN VIÊN</span>
               </div>
@@ -5500,47 +5501,55 @@
   <!-- ===================================================================== -->
   <!-- 12. KẾT NỐI ĐỒNG BỘ REALTIME FIREBASE CHO TẤT CẢ THIẾT BỊ              -->
   <!-- ===================================================================== -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+  <!-- 12. KẾT NỐI ĐỒNG BỘ REALTIME FIREBASE + REST API DỰ PHÒNG ĐA THIẾT BỊ  -->
+  <!-- ===================================================================== -->
+  <script>
+    (function initCrossDeviceSync() {
+      const SYNC_STORAGE_KEY = 'drink_ko_tea_clean_v5';
+      const SYNC_CUSTOMER_KEY = 'drink_ko_tea_customer_session_v1';
+      const SYNC_STAFF_KEY = 'drink_ko_tea_staff_session_v1';
+      const SYNC_CLOUD_URL = 'https://webkhachdathang-default-rtdb.asia-southeast1.firebasedatabase.app/drink_ko_tea_clean_v5.json';
 
-    // Khai báo lại các hằng số khóa lưu trữ trong phạm vi ES module (vì const ở script thường không gắn vào window)
-    const STORAGE_KEY = 'drink_ko_tea_clean_v5';
-    const CUSTOMER_SESSION_KEY = 'drink_ko_tea_customer_session_v1';
-    const STAFF_SESSION_KEY = 'drink_ko_tea_staff_session_v1';
-    const CLOUD_URL = "https://webkhachdathang-default-rtdb.asia-southeast1.firebasedatabase.app/drink_ko_tea_clean_v5.json";
+      let isApplyingRemote = false;
+      let hasPulledInitialCloud = false;
+      let lastKnownCloudTimestamp = 0;
+      let pushDebounceTimer = null;
 
-    const firebaseConfig = {
-      databaseURL: "https://webkhachdathang-default-rtdb.asia-southeast1.firebasedatabase.app"
-    };
+      function updateSyncBadge(status, detail) {
+        const badge = document.getElementById('cloudSyncStatusBadge');
+        if (!badge) return;
+        if (status === 'connected') {
+          badge.className = 'px-1.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[9.5px] font-extrabold shrink-0 cursor-pointer';
+          badge.textContent = '☁️ Đã đồng bộ';
+          badge.title = detail || 'Dữ liệu đang đồng bộ trực tiếp giữa các thiết bị';
+        } else if (status === 'syncing') {
+          badge.className = 'px-1.5 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 text-[9.5px] font-extrabold shrink-0';
+          badge.textContent = '🔄 Đang lưu...';
+        } else {
+          badge.className = 'px-1.5 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 text-[9.5px] font-extrabold shrink-0 cursor-pointer';
+          badge.textContent = '⚠️ Lỗi mạng';
+          badge.title = detail || 'Không thể kết nối máy chủ đồng bộ, chạm để thử lại';
+        }
+      }
 
-    try {
-      const app = initializeApp(firebaseConfig);
-      const db = getDatabase(app);
-      const rootRef = ref(db, "drink_ko_tea_clean_v5");
-
-      let isApplyingRemoteUpdate = false;
-      let hasInitialCloudSnapshot = false;
-
-      onValue(rootRef, function(snapshot) {
-        const data = snapshot.val();
-        if (!data) {
-          hasInitialCloudSnapshot = true;
-          pushLocalStateToFirebase();
+      function applyRemoteSnapshotData(data) {
+        if (!data || typeof data !== 'object') return;
+        const remoteTs = Number(data._lastUpdatedAt || 0);
+        if (hasPulledInitialCloud && remoteTs > 0 && remoteTs === lastKnownCloudTimestamp) {
           return;
         }
 
-        isApplyingRemoteUpdate = true;
+        isApplyingRemote = true;
         try {
-          const currentLocalRaw = localStorage.getItem(STORAGE_KEY) || "{}";
+          const currentLocalRaw = localStorage.getItem(SYNC_STORAGE_KEY) || '{}';
           const parsedLocal = JSON.parse(currentLocalRaw);
 
           const mergedState = {
             menuItems: Array.isArray(data.menuItems) && data.menuItems.length > 0 ? data.menuItems : (parsedLocal.menuItems || []),
             toppings: Array.isArray(data.toppings) && data.toppings.length > 0 ? data.toppings : (parsedLocal.toppings || []),
-            shopSettings: data.shopSettings ? { ...(parsedLocal.shopSettings || {}), ...data.shopSettings } : (parsedLocal.shopSettings || {}),
+            shopSettings: data.shopSettings ? Object.assign({}, parsedLocal.shopSettings || {}, data.shopSettings) : (parsedLocal.shopSettings || {}),
             shopUpdates: Array.isArray(data.shopUpdates) ? data.shopUpdates : (parsedLocal.shopUpdates || []),
-            tierPerks: data.tierPerks && typeof data.tierPerks === "object" ? { ...(parsedLocal.tierPerks || {}), ...data.tierPerks } : (parsedLocal.tierPerks || {}),
+            tierPerks: data.tierPerks && typeof data.tierPerks === 'object' ? Object.assign({}, parsedLocal.tierPerks || {}, data.tierPerks) : (parsedLocal.tierPerks || {}),
             staffAccounts: Array.isArray(data.staffAccounts) && data.staffAccounts.length === 2 ? data.staffAccounts : (parsedLocal.staffAccounts || []),
             orders: Array.isArray(data.orders) ? data.orders : [],
             members: Array.isArray(data.members) ? data.members : [],
@@ -5548,145 +5557,206 @@
             shopCancelReasons: Array.isArray(data.shopCancelReasons) && data.shopCancelReasons.length > 0 ? data.shopCancelReasons : (parsedLocal.shopCancelReasons || [])
           };
 
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(mergedState));
-          if (typeof window.loadAppState === "function") window.loadAppState();
-          if (typeof window.syncShopSettingsUI === "function") window.syncShopSettingsUI();
-          if (typeof window.renderCustomerMenu === "function") window.renderCustomerMenu();
-          if (typeof window.renderMemberRegistrationCard === "function") window.renderMemberRegistrationCard();
-          if (typeof window.renderMemberLookupResult === "function") window.renderMemberLookupResult();
-          if (typeof window.renderMemberTierBenefitsBoard === "function") window.renderMemberTierBenefitsBoard();
-          if (typeof window.renderCustomerOrdersView === "function") window.renderCustomerOrdersView();
-          if (typeof window.updateHeaderAccountUI === "function") window.updateHeaderAccountUI();
-          if (typeof window.updateCartUI === "function") window.updateCartUI();
+          rawSetItem(SYNC_STORAGE_KEY, JSON.stringify(mergedState));
+          if (remoteTs > 0) lastKnownCloudTimestamp = remoteTs;
 
-          if (typeof window.canManageShopOrders === "function" && window.canManageShopOrders()) {
-            if (typeof window.renderOrdersAdminView === "function") window.renderOrdersAdminView();
-            if (hasInitialCloudSnapshot) {
-              if (typeof window.checkForNewCustomerOrders === "function") window.checkForNewCustomerOrders();
+          if (typeof window.loadAppState === 'function') window.loadAppState();
+          if (typeof window.syncShopSettingsUI === 'function') window.syncShopSettingsUI();
+          if (typeof window.renderCustomerMenu === 'function') window.renderCustomerMenu();
+          if (typeof window.renderMemberRegistrationCard === 'function') window.renderMemberRegistrationCard();
+          if (typeof window.renderMemberLookupResult === 'function') window.renderMemberLookupResult();
+          if (typeof window.renderMemberTierBenefitsBoard === 'function') window.renderMemberTierBenefitsBoard();
+          if (typeof window.renderCustomerOrdersView === 'function') window.renderCustomerOrdersView();
+          if (typeof window.updateHeaderAccountUI === 'function') window.updateHeaderAccountUI();
+          if (typeof window.updateCartUI === 'function') window.updateCartUI();
+
+          if (typeof window.canManageShopOrders === 'function' && window.canManageShopOrders()) {
+            if (typeof window.renderOrdersAdminView === 'function') window.renderOrdersAdminView();
+            if (hasPulledInitialCloud) {
+              if (typeof window.checkForNewCustomerOrders === 'function') window.checkForNewCustomerOrders();
             } else if (window.state && Array.isArray(window.state.orders)) {
               const initPending = window.state.orders.filter(function(o) { return o.status === 'pending'; });
               window.state.knownPendingOrderIds = new Set(initPending.map(function(o) { return o.id; }));
             }
           }
-          if (typeof window.isAdminAuthenticated === "function" && window.isAdminAuthenticated()) {
-            if (typeof window.renderAdminMembersView === "function") window.renderAdminMembersView();
+
+          if (typeof window.isAdminAuthenticated === 'function' && window.isAdminAuthenticated()) {
+            if (typeof window.renderAdminMembersView === 'function') window.renderAdminMembersView();
             const activeTag = document.activeElement ? document.activeElement.tagName : '';
             if (!['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag)) {
-              if (typeof window.renderAdminDrinksTable === "function") window.renderAdminDrinksTable();
-              if (typeof window.renderAdminToppingsTable === "function") window.renderAdminToppingsTable();
+              if (typeof window.renderAdminDrinksTable === 'function') window.renderAdminDrinksTable();
+              if (typeof window.renderAdminToppingsTable === 'function') window.renderAdminToppingsTable();
             }
-            if (typeof window.restoreAdminDraftValues === "function") window.restoreAdminDraftValues();
+            if (typeof window.restoreAdminDraftValues === 'function') window.restoreAdminDraftValues();
           }
         } catch (err) {
-          console.error("Lỗi đồng bộ dữ liệu:", err);
+          console.error('Lỗi áp dụng dữ liệu đồng bộ:', err);
         } finally {
-          hasInitialCloudSnapshot = true;
-          isApplyingRemoteUpdate = false;
+          hasPulledInitialCloud = true;
+          isApplyingRemote = false;
         }
-      });
-
-      function pushLocalStateToFirebase() {
-        if (isApplyingRemoteUpdate) return;
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return;
-          const payload = JSON.parse(raw);
-          payload._lastUpdatedAt = Date.now();
-          set(rootRef, payload).catch(function(err) {
-            console.warn("Lỗi đẩy dữ liệu lên Firebase:", err);
-          });
-        } catch (e) {}
       }
 
-      const originalSaveAppState = window.saveAppState;
-      window.saveAppState = function() {
-        if (typeof originalSaveAppState === "function") {
-          originalSaveAppState();
-        }
-        if (hasInitialCloudSnapshot && !isApplyingRemoteUpdate) {
-          pushLocalStateToFirebase();
-        }
-      };
-
-      const originalSetItem = localStorage.setItem.bind(localStorage);
-      localStorage.setItem = function(key, val) {
-        originalSetItem(key, val);
-        if (key === STORAGE_KEY && hasInitialCloudSnapshot && !isApplyingRemoteUpdate) {
-          pushLocalStateToFirebase();
-        }
-      };
-
-      window.addEventListener("beforeunload", function() {
+      async function pullFromCloudRest(isInitial) {
         try {
-          const staffId = localStorage.getItem(STAFF_SESSION_KEY);
-          if (staffId) {
-            const raw = localStorage.getItem(STORAGE_KEY);
-            if (raw) {
-              const data = JSON.parse(raw);
-              if (Array.isArray(data.staffAccounts)) {
-                const st = data.staffAccounts.find(function(s) { return s.id === staffId; });
-                if (st && st.isOnline) {
-                  const nowIso = new Date().toISOString();
-                  const startTs = st.lastLoginAt ? new Date(st.lastLoginAt).getTime() : NaN;
-                  const endTs = new Date(nowIso).getTime();
-                  if (!isNaN(startTs) && endTs > startTs) {
-                    const durationMs = endTs - startTs;
-                    const actionsCount = Number(st.activeShiftActionsCount || 0);
-                    st.workSessions = Array.isArray(st.workSessions) ? st.workSessions : [];
-                    st.workSessions.unshift({
-                      id: 'ws_' + endTs,
-                      startAt: st.lastLoginAt,
-                      endAt: nowIso,
-                      durationMs: durationMs,
-                      approvedDurationMs: durationMs,
-                      actionsCount: actionsCount,
-                      fraudFlags: typeof window.evaluateAntiFraudFlags === "function"
-                        ? window.evaluateAntiFraudFlags(durationMs, actionsCount, st.lastLoginAt, st.lastActivityAt)
-                        : [],
-                      status: 'pending',
-                      reviewedBy: '',
-                      reviewedAt: null,
-                      reviewNote: ''
-                    });
-                  }
-                  st.isOnline = false;
-                  st.lastSeenAt = nowIso;
-                  st.lastLoginAt = null;
-                  st.activeShiftActionsCount = 0;
-                  originalSetItem(STORAGE_KEY, JSON.stringify(data));
-                  fetch(CLOUD_URL, {
-                    method: "PUT",
-                    body: JSON.stringify(data),
-                    keepalive: true
-                  });
-                }
+          const res = await fetch(SYNC_CLOUD_URL + '?t=' + Date.now(), { cache: 'no-store' });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          if (!data) {
+            hasPulledInitialCloud = true;
+            await pushToCloudRest(true);
+            updateSyncBadge('connected');
+            return;
+          }
+          applyRemoteSnapshotData(data);
+          updateSyncBadge('connected');
+        } catch (err) {
+          if (isInitial) hasPulledInitialCloud = true;
+          updateSyncBadge('error', 'Lỗi tải dữ liệu Cloud: ' + (err.message || err));
+        }
+      }
+
+      async function pushToCloudRest(immediate) {
+        if (isApplyingRemote) return;
+        if (!immediate) {
+          clearTimeout(pushDebounceTimer);
+          pushDebounceTimer = setTimeout(function() { pushToCloudRest(true); }, 250);
+          return;
+        }
+        try {
+          const raw = localStorage.getItem(SYNC_STORAGE_KEY);
+          if (!raw) return;
+          updateSyncBadge('syncing');
+          const payload = JSON.parse(raw);
+          const nowTs = Date.now();
+          payload._lastUpdatedAt = nowTs;
+          lastKnownCloudTimestamp = nowTs;
+
+          const res = await fetch(SYNC_CLOUD_URL, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          updateSyncBadge('connected');
+        } catch (err) {
+          console.error('Lỗi đẩy dữ liệu lên Cloud:', err);
+          updateSyncBadge('error', 'Không thể gửi dữ liệu lên Cloud (kiểm tra mạng hoặc dung lượng ảnh)');
+        }
+      }
+
+      const rawSetItem = localStorage.setItem.bind(localStorage);
+      localStorage.setItem = function(key, val) {
+        rawSetItem(key, val);
+        if (key === SYNC_STORAGE_KEY && hasPulledInitialCloud && !isApplyingRemote) {
+          pushToCloudRest(false);
+        }
+      };
+
+      const prevSaveAppState = window.saveAppState;
+      window.saveAppState = function() {
+        if (typeof prevSaveAppState === 'function') {
+          prevSaveAppState();
+        }
+        if (hasPulledInitialCloud && !isApplyingRemote) {
+          pushToCloudRest(false);
+        }
+      };
+
+      window.forceManualCloudSync = function() {
+        pullFromCloudRest(false);
+        if (typeof window.showToast === 'function') {
+          window.showToast('🔄 Đang đồng bộ dữ liệu mới nhất từ máy chủ...', 'info');
+        }
+      };
+
+      document.addEventListener('DOMContentLoaded', function() {
+        const badge = document.getElementById('cloudSyncStatusBadge');
+        if (badge) badge.onclick = window.forceManualCloudSync;
+        pullFromCloudRest(true);
+      });
+
+      // Đồng bộ tự động mỗi 3 giây qua REST API (hoạt động ổn định trên mọi trình duyệt & iFrame)
+      setInterval(function() {
+        if (!document.hidden && !isApplyingRemote) {
+          pullFromCloudRest(false);
+        }
+      }, 3000);
+
+      // Đồng bộ ngay lập tức giữa các tab cùng trình duyệt
+      window.addEventListener('storage', function(e) {
+        if (e.key === SYNC_STORAGE_KEY && e.newValue && !isApplyingRemote) {
+          try {
+            applyRemoteSnapshotData(JSON.parse(e.newValue));
+          } catch (err) {}
+        }
+      });
+
+      window.addEventListener('beforeunload', function() {
+        try {
+          let changed = false;
+          const raw = localStorage.getItem(SYNC_STORAGE_KEY);
+          if (!raw) return;
+          const data = JSON.parse(raw);
+
+          const staffId = localStorage.getItem(SYNC_STAFF_KEY);
+          if (staffId && Array.isArray(data.staffAccounts)) {
+            const st = data.staffAccounts.find(function(s) { return s.id === staffId; });
+            if (st && st.isOnline) {
+              const nowIso = new Date().toISOString();
+              const startTs = st.lastLoginAt ? new Date(st.lastLoginAt).getTime() : NaN;
+              const endTs = new Date(nowIso).getTime();
+              if (!isNaN(startTs) && endTs > startTs) {
+                const durationMs = endTs - startTs;
+                const actionsCount = Number(st.activeShiftActionsCount || 0);
+                st.workSessions = Array.isArray(st.workSessions) ? st.workSessions : [];
+                st.workSessions.unshift({
+                  id: 'ws_' + endTs,
+                  startAt: st.lastLoginAt,
+                  endAt: nowIso,
+                  durationMs: durationMs,
+                  approvedDurationMs: durationMs,
+                  actionsCount: actionsCount,
+                  fraudFlags: typeof window.evaluateAntiFraudFlags === 'function'
+                    ? window.evaluateAntiFraudFlags(durationMs, actionsCount, st.lastLoginAt, st.lastActivityAt)
+                    : [],
+                  status: 'pending',
+                  reviewedBy: '',
+                  reviewedAt: null,
+                  reviewNote: ''
+                });
               }
+              st.isOnline = false;
+              st.lastSeenAt = nowIso;
+              st.lastLoginAt = null;
+              st.activeShiftActionsCount = 0;
+              changed = true;
             }
           }
 
-          const custId = localStorage.getItem(CUSTOMER_SESSION_KEY);
-          if (!custId) return;
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return;
-          const data = JSON.parse(raw);
-          if (Array.isArray(data.customerAccounts)) {
+          const custId = localStorage.getItem(SYNC_CUSTOMER_KEY);
+          if (custId && Array.isArray(data.customerAccounts)) {
             const acc = data.customerAccounts.find(function(c) { return c.id === custId; });
-            if (acc) {
+            if (acc && acc.isOnline) {
               acc.isOnline = false;
               acc.lastSeenAt = new Date().toISOString();
-              originalSetItem(STORAGE_KEY, JSON.stringify(data));
-              fetch(CLOUD_URL, {
-                method: "PUT",
-                body: JSON.stringify(data),
-                keepalive: true
-              });
+              changed = true;
             }
+          }
+
+          if (changed) {
+            data._lastUpdatedAt = Date.now();
+            rawSetItem(SYNC_STORAGE_KEY, JSON.stringify(data));
+            fetch(SYNC_CLOUD_URL, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(data),
+              keepalive: true
+            });
           }
         } catch (e) {}
       });
-    } catch (initErr) {
-      console.error("Không thể kết nối Firebase Realtime:", initErr);
-    }
+    })();
   </script>
 </body>
 </html>
