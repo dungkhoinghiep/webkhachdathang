@@ -136,6 +136,7 @@
             type="button"
             onclick="toggleStaffOrderSound()"
             title="Bật / Tắt chuông báo khi có đơn mới"
+            style="display: none;"
             class="hidden px-2.5 py-2 rounded-xl text-[11px] font-extrabold bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-300/80 dark:border-amber-800 transition cursor-pointer">
             🔔 Chuông: Bật
           </button>
@@ -1978,6 +1979,26 @@
     window.toggleStaffOrderSound = toggleStaffOrderSound;
     window.confirmJumpToIncomingOrder = confirmJumpToIncomingOrder;
     window.dismissIncomingOrderPrompt = dismissIncomingOrderPrompt;
+    window.state = state;
+    window.loadAppState = loadAppState;
+    window.saveAppState = saveAppState;
+    window.syncShopSettingsUI = syncShopSettingsUI;
+    window.renderCustomerMenu = renderCustomerMenu;
+    window.renderMemberRegistrationCard = renderMemberRegistrationCard;
+    window.renderMemberLookupResult = renderMemberLookupResult;
+    window.renderMemberTierBenefitsBoard = renderMemberTierBenefitsBoard;
+    window.renderCustomerOrdersView = renderCustomerOrdersView;
+    window.updateHeaderAccountUI = updateHeaderAccountUI;
+    window.updateCartUI = updateCartUI;
+    window.canManageShopOrders = canManageShopOrders;
+    window.renderOrdersAdminView = renderOrdersAdminView;
+    window.isAdminAuthenticated = isAdminAuthenticated;
+    window.renderAdminMembersView = renderAdminMembersView;
+    window.renderAdminDrinksTable = renderAdminDrinksTable;
+    window.renderAdminToppingsTable = renderAdminToppingsTable;
+    window.restoreAdminDraftValues = restoreAdminDraftValues;
+    window.checkForNewCustomerOrders = checkForNewCustomerOrders;
+    window.evaluateAntiFraudFlags = evaluateAntiFraudFlags;
 
     function toggleDarkMode() {
       state.isDarkMode = !state.isDarkMode;
@@ -2472,7 +2493,10 @@
       if (adminBadge) adminBadge.classList.toggle('hidden', !isAdmin);
       if (staffBadge) staffBadge.classList.toggle('hidden', !isStaff);
       if (logoutBtn) logoutBtn.classList.toggle('hidden', !(isAdmin || isStaff));
-      if (soundBtn) soundBtn.classList.toggle('hidden', !canSeeOrders);
+      if (soundBtn) {
+        soundBtn.classList.toggle('hidden', !canSeeOrders);
+        soundBtn.style.display = canSeeOrders ? 'inline-flex' : 'none';
+      }
       if (revenueSec) revenueSec.classList.toggle('hidden', !isAdmin);
       if (orderHistoryActions) orderHistoryActions.classList.toggle('hidden', !isAdmin);
       updateStaffSoundButtonUI();
@@ -2580,6 +2604,13 @@
     function updateStaffSoundButtonUI() {
       const btn = document.getElementById('staffSoundToggleBtn');
       if (!btn) return;
+      if (!canManageShopOrders()) {
+        btn.classList.add('hidden');
+        btn.style.display = 'none';
+        return;
+      }
+      btn.classList.remove('hidden');
+      btn.style.display = 'inline-flex';
       if (state.orderAlertSoundEnabled) {
         btn.textContent = '🔔 Chuông: Bật';
         btn.className = 'px-2.5 py-2 rounded-xl text-[11px] font-extrabold bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-300/80 dark:border-amber-800 transition cursor-pointer';
@@ -2590,6 +2621,7 @@
     }
 
     function toggleStaffOrderSound() {
+      if (!canManageShopOrders()) return;
       state.orderAlertSoundEnabled = !state.orderAlertSoundEnabled;
       updateStaffSoundButtonUI();
       if (state.orderAlertSoundEnabled) {
@@ -2750,6 +2782,11 @@
       const currentPending = state.orders.filter(function(o) { return o.status === 'pending'; });
       const currentIds = new Set(currentPending.map(function(o) { return o.id; }));
 
+      if (!canManageShopOrders()) {
+        state.knownPendingOrderIds = currentIds;
+        return;
+      }
+
       if (state.knownPendingOrderIds === null) {
         state.knownPendingOrderIds = currentIds;
         return;
@@ -2761,7 +2798,7 @@
 
       state.knownPendingOrderIds = currentIds;
 
-      if (newlyArrived.length > 0 && canManageShopOrders()) {
+      if (newlyArrived.length > 0) {
         triggerIncomingOrderAlertForStaff(newlyArrived);
       }
     }
@@ -3733,15 +3770,12 @@
               itemsHtml +
             '</div>' +
             (isCancelled && o.cancelReason
-              ? '<div class="p-2.5 rounded-xl bg-red-100/70 dark:bg-red-950/60 text-xs text-red-800 dark:text-red-200 font-semibold">' + (o.cancelledBy === 'shop' ? '🏪 Lý do từ quán: ' : '📝 Lý do bạn hủy: ') + o.cancelReason + '</div>'
+              ? '<div class="p-2.5 rounded-xl bg-red-100/70 dark:bg-red-950/50 text-xs text-red-800 dark:text-red-200 font-semibold">📝 ' + (o.cancelledBy === 'shop' ? 'Lý do quán hủy đơn: ' : 'Lý do bạn hủy đơn: ') + o.cancelReason + '</div>'
               : '') +
-            '<div class="pt-1 flex items-center justify-between gap-2">' +
-              '<div>' +
-                '<span class="text-[11px] text-slate-500 block">' + (o.paymentMethod === 'qr' ? 'Chuyển khoản QR' : 'Tiền mặt COD') + '</span>' +
-                '<span class="text-sm font-extrabold text-emerald-600 dark:text-emerald-400">' + formatCurrency(o.totalAmount) + '</span>' +
-              '</div>' +
+            '<div class="flex items-center justify-between pt-1">' +
+              '<div class="text-xs font-black text-emerald-600 dark:text-emerald-400">Tổng thanh toán: ' + formatCurrency(o.totalAmount) + ' (' + (o.paymentMethod === 'qr' ? 'Chuyển khoản QR' : 'Tiền mặt') + ')</div>' +
               (isPending
-                ? '<button type="button" onclick="openCancelOrderModal(\'' + o.id + '\')" class="px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 dark:bg-red-950/70 text-red-600 dark:text-red-300 border border-red-200 dark:border-red-800 text-xs font-extrabold cursor-pointer">❌ Hủy đơn hàng</button>'
+                ? '<button type="button" onclick="openCancelOrderModal(\'' + o.id + '\')" class="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 dark:bg-red-950/70 text-red-600 dark:text-red-300 border border-red-200 dark:border-red-800 text-xs font-extrabold cursor-pointer">Hủy đơn hàng</button>'
                 : '') +
             '</div>' +
           '</div>'
@@ -3750,11 +3784,11 @@
     }
 
     function openCancelOrderModal(orderId) {
-      const order = state.orders.find(function(o) { return o.id === orderId; });
-      if (!order || order.status !== 'pending') return;
-      state.cancellingOrderId = orderId;
+      const order = state.orders.find(function(o) { return o.id === orderId && o.status === 'pending'; });
+      if (!order) return;
+      state.cancellingOrderId = order.id;
       document.getElementById('cancelOrderSummaryText').textContent =
-        'Đơn #' + order.id.slice(-5) + ' (' + order.totalCups + ' ly • ' + formatCurrency(order.totalAmount) + ')';
+        'Đơn #' + order.id.slice(-5) + ' (' + order.totalCups + ' ly - ' + formatCurrency(order.totalAmount) + ')';
       document.getElementById('cancelOrderReasonInput').value = '';
       document.getElementById('cancelOrderModal').classList.remove('hidden');
     }
@@ -3773,495 +3807,43 @@
       if (!state.cancellingOrderId) return;
       const reason = document.getElementById('cancelOrderReasonInput').value.trim();
       if (!reason) {
-        showToast('Vui lòng nhập lý do hủy đơn hàng!', 'error');
+        showToast('Vui lòng nhập lý do hủy đơn!', 'error');
         return;
       }
 
       const order = state.orders.find(function(o) { return o.id === state.cancellingOrderId; });
-      if (!order || order.status !== 'pending') {
-        closeCancelOrderModal();
-        return;
+      if (order && order.status === 'pending') {
+        order.status = 'cancelled';
+        order.cancelledBy = 'customer';
+        order.cancelReason = reason;
+        order.cancelledAt = new Date().toISOString();
+
+        if (order.appliedVoucher) {
+          const m = state.members.find(function(mem) { return mem.id === order.appliedVoucher.memberId; });
+          const v = (m && m.vouchers) ? m.vouchers.find(function(vc) { return vc.id === order.appliedVoucher.id; }) : null;
+          if (v) v.used = false;
+        }
+        saveAppState();
+        renderCustomerOrdersView();
+        if (canManageShopOrders()) renderOrdersAdminView();
+        showToast('Đã hủy đơn hàng #' + order.id.slice(-5) + ' kèm lý do.', 'info');
       }
-
-      order.status = 'cancelled';
-      order.cancelReason = reason;
-      order.cancelledAt = new Date().toISOString();
-
-      if (order.appliedVoucher && order.appliedVoucher.memberId && order.appliedVoucher.id) {
-        const m = state.members.find(function(mem) { return mem.id === order.appliedVoucher.memberId; });
-        const v = (m && m.vouchers) ? m.vouchers.find(function(vc) { return vc.id === order.appliedVoucher.id; }) : null;
-        if (v) v.used = false;
-      }
-
-      saveAppState();
-      renderCustomerMenu();
-      renderCustomerOrdersView();
-      renderMemberLookupResult();
-      if (canManageShopOrders()) renderOrdersAdminView();
       closeCancelOrderModal();
-      showToast('Đã hủy đơn hàng kèm lý do.', 'info');
-    }
-
-    function renderMemberRegistrationCard() {
-      const wrapper = document.getElementById('memberRegisterWrapper');
-      if (!wrapper) return;
-
-      const acc = getActiveCustomerAccount();
-      if (!acc) {
-        wrapper.innerHTML =
-          '<div class="bg-white/95 dark:bg-slate-900 rounded-3xl border border-amber-200 dark:border-slate-800 p-5 shadow-xs text-center space-y-2.5">' +
-            '<div class="text-3xl">🔒</div>' +
-            '<h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">Đăng Nhập Tài Khoản Để Đăng Ký Thẻ Thành Viên</h3>' +
-            '<p class="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">Chỉ khách hàng đã đăng nhập tài khoản đặt nước mới có thể mở thẻ thành viên tích điểm và nhận voucher ưu đãi.</p>' +
-            '<button type="button" onclick="openCustomerAuthModal(\'ask\')" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-sm cursor-pointer">Đăng nhập / Tạo tài khoản ngay</button>' +
-          '</div>';
-        return;
-      }
-
-      const existingCard = state.members.find(function(m) {
-        return normalizePhone(m.phone) === normalizePhone(acc.phone);
-      });
-
-      if (existingCard) {
-        wrapper.innerHTML =
-          '<div class="bg-emerald-50/80 dark:bg-emerald-950/40 rounded-3xl border border-emerald-200 dark:border-emerald-800 p-4 flex items-center justify-between gap-3">' +
-            '<div class="text-xs">' +
-              '<span class="font-extrabold text-emerald-900 dark:text-emerald-200 block">✓ Tài khoản ' + acc.name + ' đã liên kết Thẻ Thành Viên</span>' +
-              '<span class="text-emerald-700 dark:text-emerald-400">Trạng thái: ' + (existingCard.status === 'approved' ? 'Đã duyệt & kích hoạt Ví Voucher' : 'Đang chờ quán duyệt thẻ') + '</span>' +
-            '</div>' +
-            '<button type="button" onclick="state.lookupPhone=\'' + acc.phone + '\'; document.getElementById(\'memberLookupPhoneInput\').value=\'' + acc.phone + '\'; renderMemberLookupResult(); renderMemberTierBenefitsBoard();" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold shrink-0 cursor-pointer">Xem thẻ</button>' +
-          '</div>';
-        return;
-      }
-
-      wrapper.innerHTML =
-        '<div class="bg-white/95 dark:bg-slate-900 rounded-3xl border border-emerald-100 dark:border-slate-800 p-4 sm:p-5 shadow-xs space-y-3">' +
-          '<div>' +
-            '<span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[10px] font-extrabold uppercase mb-1">Dành cho tài khoản đã đăng nhập</span>' +
-            '<h3 class="text-base font-extrabold text-slate-900 dark:text-white">✨ Đăng Ký Thẻ Thành Viên Mới</h3>' +
-            '<p class="text-xs text-slate-500 dark:text-slate-400">Điền họ tên và SĐT đã đăng nhập để gửi yêu cầu mở thẻ thành viên.</p>' +
-          '</div>' +
-          '<form onsubmit="handleMemberRegisterSubmit(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">' +
-            '<input id="memberRegNameInput" type="text" required value="' + acc.name + '" placeholder="Họ và tên *" class="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-medium text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500" />' +
-            '<input id="memberRegPhoneInput" type="tel" required value="' + acc.phone + '" readonly class="px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-700 text-xs font-mono font-bold text-slate-700 dark:text-slate-300" />' +
-            '<button type="submit" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-xs shadow-sm transition cursor-pointer">Gửi đăng ký thẻ</button>' +
-          '</form>' +
-        '</div>';
-    }
-
-    function handleMemberRegisterSubmit(event) {
-      event.preventDefault();
-      const acc = getActiveCustomerAccount();
-      if (!acc) {
-        showToast('Bạn cần đăng nhập tài khoản đặt nước trước khi đăng ký thẻ thành viên!', 'error');
-        return;
-      }
-
-      const name = document.getElementById('memberRegNameInput').value.trim();
-      const phone = acc.phone;
-      const phoneDigits = normalizePhone(phone);
-
-      if (!name || !phoneDigits) return;
-
-      const existing = state.members.find(function(m) { return normalizePhone(m.phone) === phoneDigits; });
-      if (existing) {
-        state.lookupPhone = phone;
-        document.getElementById('memberLookupPhoneInput').value = phone;
-        renderMemberLookupResult();
-        renderMemberTierBenefitsBoard();
-        showToast('SĐT này đã đăng ký thẻ thành viên rồi!', 'info');
-        return;
-      }
-
-      const newMember = {
-        id: 'mem_' + Date.now(),
-        name: name,
-        phone: phone,
-        status: 'pending',
-        points: 0,
-        ordersCount: 0,
-        cupsCount: 0,
-        vouchers: [],
-        createdAt: new Date().toISOString()
-      };
-
-      state.members.unshift(newMember);
-      state.lookupPhone = phone;
-      saveAppState();
-      renderCustomerMenu();
-      updateCartUI();
-      renderMemberRegistrationCard();
-      renderMemberLookupResult();
-      renderMemberTierBenefitsBoard();
-      if (isAdminAuthenticated()) renderAdminMembersView();
-      showToast('Đã gửi đăng ký thẻ thành viên! Chờ quán duyệt để kích hoạt Ví Voucher.', 'success');
-    }
-
-    function handleMemberLookup(event) {
-      event.preventDefault();
-      state.lookupPhone = document.getElementById('memberLookupPhoneInput').value.trim();
-      renderMemberLookupResult();
-      renderMemberTierBenefitsBoard();
-    }
-
-    function renderMemberLookupResult() {
-      const container = document.getElementById('memberResultContainer');
-      if (!container) return;
-
-      const acc = getActiveCustomerAccount();
-      const digits = normalizePhone(state.lookupPhone || (acc ? acc.phone : ''));
-      const lookupInput = document.getElementById('memberLookupPhoneInput');
-      if (lookupInput && !lookupInput.value && digits) {
-        lookupInput.value = digits;
-      }
-
-      if (!digits) {
-        container.innerHTML = '';
-        return;
-      }
-
-      const member = state.members.find(function(m) { return normalizePhone(m.phone) === digits; });
-      if (!member) {
-        container.innerHTML =
-          '<div class="p-4 rounded-2xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/70 text-center space-y-1">' +
-            '<p class="text-xs font-extrabold text-amber-900 dark:text-amber-200">Chưa tìm thấy thẻ thành viên cho SĐT ' + digits + '</p>' +
-            '<p class="text-[11px] text-amber-800/80 dark:text-amber-300/80">Bạn có thể đăng ký thẻ thành viên ngay bên dưới (sau khi đăng nhập tài khoản).</p>' +
-          '</div>';
-        return;
-      }
-
-      const isApproved = member.status === 'approved';
-      const tier = getTierInfo(member.points);
-      const activeVouchers = (member.vouchers || []).filter(function(v) { return !v.used; });
-      const currentTierPerksHtml = tier.perksList.length > 0
-        ? '<div class="flex flex-wrap gap-1.5 pt-1">' +
-            tier.perksList.map(function(p) {
-              return '<span class="px-2.5 py-1 rounded-lg bg-white/15 border border-white/20 text-[11px] font-semibold">🎁 ' + p + '</span>';
-            }).join('') +
-          '</div>'
-        : '';
-
-      let approvedSectionHtml = '';
-      if (!isApproved) {
-        approvedSectionHtml =
-          '<div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 flex items-center justify-between gap-3">' +
-            '<div class="text-xs">' +
-              '<span class="font-extrabold text-amber-900 dark:text-amber-200 block">⏳ Thẻ thành viên đang chờ shop duyệt</span>' +
-              '<span class="text-amber-800/80 dark:text-amber-300/80">Sau khi quán duyệt, bạn sẽ mở khóa Ví Voucher và ưu đãi lên hạng.</span>' +
-            '</div>' +
-          '</div>';
-      } else {
-        const vouchersHtml = activeVouchers.length === 0
-          ? '<p class="text-xs text-slate-400 py-2">Ví voucher hiện đang trống.</p>'
-          : activeVouchers.map(function(v) {
-              return (
-                '<div class="p-3 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/70 flex items-center justify-between gap-2">' +
-                  '<div>' +
-                    '<div class="flex items-center gap-2">' +
-                      '<span class="px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-mono text-[11px] font-extrabold">' + v.code + '</span>' +
-                      '<span class="text-xs font-extrabold text-slate-900 dark:text-white">Giảm ' + formatCurrency(v.amount) + '</span>' +
-                    '</div>' +
-                    '<p class="text-[11px] text-slate-500 mt-0.5">' + v.title + ' • Đơn tối thiểu ' + formatCurrency(v.minOrder) + '</p>' +
-                  '</div>' +
-                  '<button type="button" onclick="switchMainView(\'order\')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold shrink-0 cursor-pointer">Đặt ngay</button>' +
-                '</div>'
-              );
-            }).join('');
-
-        const updatesHtml = state.shopUpdates.map(function(u) {
-          return (
-            '<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700 space-y-1">' +
-              '<div class="flex items-center justify-between gap-2">' +
-                '<span class="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[10px] font-extrabold">' + u.badge + '</span>' +
-                '<span class="text-[10.5px] text-slate-400">' + u.createdAt + '</span>' +
-              '</div>' +
-              '<div class="text-xs font-extrabold text-slate-900 dark:text-white">' + u.title + '</div>' +
-              '<p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">' + u.content + '</p>' +
-            '</div>'
-          );
-        }).join('');
-
-        approvedSectionHtml =
-          '<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">' +
-            '<div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-4 space-y-2.5">' +
-              '<div class="flex items-center justify-between">' +
-                '<h4 class="text-sm font-extrabold text-slate-900 dark:text-white">🎟️ Ví Voucher Của Bạn</h4>' +
-                '<span class="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[10.5px] font-bold">' + activeVouchers.length + ' mã</span>' +
-              '</div>' +
-              '<div class="space-y-2">' + vouchersHtml + '</div>' +
-            '</div>' +
-            '<div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-4 space-y-2.5">' +
-              '<h4 class="text-sm font-extrabold text-slate-900 dark:text-white">📢 Cập Nhật Mới & Ưu Đãi</h4>' +
-              '<div class="space-y-2">' + updatesHtml + '</div>' +
-            '</div>' +
-          '</div>';
-      }
-
-      container.innerHTML =
-        '<div class="space-y-4 animate-fadeIn">' +
-          '<div class="relative overflow-hidden rounded-3xl bg-gradient-to-br ' + tier.gradient + ' text-white p-5 shadow-lg">' +
-            '<div class="absolute inset-0 w-1/3 h-full bg-gradient-to-r from-transparent via-white/15 to-transparent animate-shimmer pointer-events-none"></div>' +
-            '<div class="relative z-10 flex items-start justify-between gap-3">' +
-              '<div>' +
-                '<span class="px-2.5 py-0.5 rounded-full bg-white/20 text-[10.5px] font-extrabold">' + tier.badge + ' • ' + (isApproved ? 'ĐÃ DUYỆT' : 'CHỜ DUYỆT') + '</span>' +
-                '<h3 class="text-lg font-extrabold mt-1.5">' + member.name + '</h3>' +
-                '<p class="text-xs text-white/85 font-mono">' + member.phone + ' • ' + (member.cupsCount || 0) + ' ly đã thưởng thức</p>' +
-              '</div>' +
-              '<div class="text-right bg-black/20 px-3.5 py-2 rounded-2xl">' +
-                '<div class="text-[10.5px] text-white/80">Điểm tích lũy</div>' +
-                '<div class="text-2xl font-extrabold text-amber-300">' + (member.points || 0) + 'đ</div>' +
-              '</div>' +
-            '</div>' +
-            '<div class="relative z-10 mt-4 pt-3 border-t border-white/20 space-y-1.5">' +
-              '<div class="flex items-center justify-between text-[11px] font-semibold">' +
-                '<span>' + tier.perk + '</span>' +
-                '<span>' + tier.nextLabel + '</span>' +
-              '</div>' +
-              currentTierPerksHtml +
-              '<div class="w-full h-2 rounded-full bg-black/25 overflow-hidden">' +
-                '<div class="h-full bg-amber-300 rounded-full transition-all duration-500" style="width:' + tier.progressPct + '%"></div>' +
-              '</div>' +
-            '</div>' +
-          '</div>' +
-          approvedSectionHtml +
-        '</div>';
-    }
-
-    function renderMemberTierBenefitsBoard() {
-      const board = document.getElementById('memberTierBenefitsBoard');
-      if (!board) return;
-
-      const acc = getActiveCustomerAccount();
-      const lookupDigits = normalizePhone(state.lookupPhone || (acc ? acc.phone : ''));
-      const matchedMember = lookupDigits
-        ? state.members.find(function(m) { return normalizePhone(m.phone) === lookupDigits; })
-        : null;
-      const activeTierKey = matchedMember ? getTierInfo(matchedMember.points).key : '';
-
-      board.innerHTML =
-        '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">' +
-          '<div>' +
-            '<span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[10px] font-extrabold uppercase mb-1">Đặc quyền lên hạng</span>' +
-            '<h3 class="text-base font-extrabold text-slate-900 dark:text-white">👑 Bảng Thứ Hạng & Ưu Đãi Thành Viên</h3>' +
-          '</div>' +
-          '<span class="text-[11px] text-slate-500 dark:text-slate-400">6 cấp bậc tích lũy điểm</span>' +
-        '</div>' +
-        '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">' +
-          TIER_DEFINITIONS.map(function(def) {
-            const isCurrent = def.key === activeTierKey;
-            const perks = (state.tierPerks && Array.isArray(state.tierPerks[def.key])) ? state.tierPerks[def.key] : [];
-            const perksHtml = perks.length > 0
-              ? '<ul class="space-y-1 text-xs text-slate-700 dark:text-slate-200">' +
-                  perks.map(function(p) {
-                    return '<li class="flex items-start gap-1.5"><span class="text-emerald-600 dark:text-emerald-400 font-bold">✓</span><span>' + p + '</span></li>';
-                  }).join('') +
-                '</ul>'
-              : '<p class="text-[11px] text-slate-400 italic">Ưu đãi đang được quán cập nhật.</p>';
-
-            return (
-              '<div class="rounded-2xl border ' +
-                (isCurrent
-                  ? 'border-emerald-500 ring-2 ring-emerald-500/20 bg-emerald-50/40 dark:bg-emerald-950/20'
-                  : def.cardBorder + ' bg-slate-50/60 dark:bg-slate-800/50') +
-                ' p-3.5 space-y-2.5 flex flex-col justify-between">' +
-                '<div class="space-y-2">' +
-                  '<div class="flex items-center justify-between gap-2">' +
-                    '<span class="px-2.5 py-0.5 rounded-lg bg-gradient-to-r ' + def.gradient + ' text-white text-[10.5px] font-extrabold">' + def.badge + '</span>' +
-                    '<span class="text-[11px] font-extrabold text-slate-700 dark:text-slate-300">' + def.rangeLabel + '</span>' +
-                  '</div>' +
-                  (isCurrent ? '<div class="text-[10.5px] font-extrabold text-emerald-600 dark:text-emerald-400">● Hạng hiện tại của bạn</div>' : '') +
-                  perksHtml +
-                '</div>' +
-              '</div>'
-            );
-          }).join('') +
-        '</div>';
-    }
-
-    function getLocalDateKey(isoStr) {
-      const d = isoStr ? new Date(isoStr) : new Date();
-      if (isNaN(d.getTime())) return '';
-      const yyyy = d.getFullYear();
-      const mm = String(d.getMonth() + 1).padStart(2, '0');
-      const dd = String(d.getDate()).padStart(2, '0');
-      return yyyy + '-' + mm + '-' + dd;
-    }
-
-    function getMondayOfWeek(dateObj) {
-      const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
-      const day = d.getDay();
-      const diff = day === 0 ? -6 : 1 - day;
-      d.setDate(d.getDate() + diff);
-      d.setHours(0, 0, 0, 0);
-      return d;
-    }
-
-    function renderRevenueDashboard() {
-      const cardsEl = document.getElementById('revenueSummaryCards');
-      const barsEl = document.getElementById('revenueWeeklyBars');
-      const weekLabelEl = document.getElementById('revenueWeekRangeLabel');
-      const breakdownEl = document.getElementById('revenueMonthBreakdown');
-      const revenueSec = document.getElementById('adminOnlyRevenueSection');
-
-      if (!isAdminAuthenticated()) {
-        if (revenueSec) revenueSec.classList.add('hidden');
-        if (cardsEl) cardsEl.innerHTML = '';
-        if (barsEl) barsEl.innerHTML = '';
-        if (breakdownEl) breakdownEl.innerHTML = '';
-        return;
-      }
-
-      if (revenueSec) revenueSec.classList.remove('hidden');
-      if (!cardsEl) return;
-
-      const dateInput = document.getElementById('revenueDatePicker');
-      const monthInput = document.getElementById('revenueMonthPicker');
-      const now = new Date();
-      const todayKey = getLocalDateKey(now.toISOString());
-      const currentMonthKey = todayKey.slice(0, 7);
-
-      if (dateInput && !dateInput.value) dateInput.value = todayKey;
-      if (monthInput && !monthInput.value) monthInput.value = currentMonthKey;
-
-      const selectedDateKey = (dateInput && dateInput.value) ? dateInput.value : todayKey;
-      const selectedMonthKey = (monthInput && monthInput.value) ? monthInput.value : currentMonthKey;
-
-      const refDate = new Date(selectedDateKey + 'T12:00:00');
-      const weekStart = getMondayOfWeek(isNaN(refDate.getTime()) ? now : refDate);
-      const weekEnd = new Date(weekStart);
-      weekEnd.setDate(weekStart.getDate() + 6);
-      weekEnd.setHours(23, 59, 59, 999);
-
-      const completedOrders = state.orders.filter(function(o) { return o.status === 'completed'; });
-
-      let dayRev = 0, dayOrders = 0, dayCups = 0;
-      let weekRev = 0, weekOrders = 0, weekCups = 0;
-      let monthRev = 0, monthOrders = 0, monthCups = 0;
-      let monthQrRev = 0, monthCodRev = 0, monthDiscount = 0;
-
-      const dailyBuckets = [0, 0, 0, 0, 0, 0, 0];
-
-      completedOrders.forEach(function(o) {
-        const tsStr = o.completedAt || o.createdAt;
-        const dObj = new Date(tsStr);
-        if (isNaN(dObj.getTime())) return;
-
-        const dKey = getLocalDateKey(tsStr);
-        const mKey = dKey.slice(0, 7);
-        const amt = Number(o.totalAmount || 0);
-        const cups = Number(o.totalCups || 0);
-
-        if (dKey === selectedDateKey) {
-          dayRev += amt;
-          dayOrders += 1;
-          dayCups += cups;
-        }
-
-        if (dObj >= weekStart && dObj <= weekEnd) {
-          weekRev += amt;
-          weekOrders += 1;
-          weekCups += cups;
-          const idx = (dObj.getDay() + 6) % 7;
-          dailyBuckets[idx] += amt;
-        }
-
-        if (mKey === selectedMonthKey) {
-          monthRev += amt;
-          monthOrders += 1;
-          monthCups += cups;
-          monthDiscount += Number(o.discount || 0);
-          if (o.paymentMethod === 'qr') monthQrRev += amt;
-          else monthCodRev += amt;
-        }
-      });
-
-      const monthCancelled = state.orders.filter(function(o) {
-        return o.status === 'cancelled' && getLocalDateKey(o.cancelledAt || o.createdAt).slice(0, 7) === selectedMonthKey;
-      });
-      const shopCancelledCount = monthCancelled.filter(function(o) { return o.cancelledBy === 'shop'; }).length;
-      const custCancelledCount = monthCancelled.length - shopCancelledCount;
-
-      cardsEl.innerHTML =
-        '<div class="p-4 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm space-y-1">' +
-          '<div class="flex items-center justify-between text-[11px] font-bold text-emerald-100">' +
-            '<span>📅 DOANH THU NGÀY (' + selectedDateKey.split('-').reverse().join('/') + ')</span>' +
-            '<span class="px-2 py-0.5 rounded-full bg-white/20">' + dayOrders + ' đơn</span>' +
-          '</div>' +
-          '<div class="text-2xl font-black tracking-tight">' + formatCurrency(dayRev) + '</div>' +
-          '<div class="text-[11px] text-emerald-50 font-semibold">Đã bán ' + dayCups + ' ly nước hoàn tất</div>' +
-        '</div>' +
-
-        '<div class="p-4 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white shadow-sm space-y-1">' +
-          '<div class="flex items-center justify-between text-[11px] font-bold text-blue-100">' +
-            '<span>🗓️ DOANH THU TUẦN (T2 – CN)</span>' +
-            '<span class="px-2 py-0.5 rounded-full bg-white/20">' + weekOrders + ' đơn</span>' +
-          '</div>' +
-          '<div class="text-2xl font-black tracking-tight">' + formatCurrency(weekRev) + '</div>' +
-          '<div class="text-[11px] text-blue-100 font-semibold">Tổng ' + weekCups + ' ly • TB ' + formatCurrency(weekOrders ? Math.round(weekRev / weekOrders) : 0) + '/đơn</div>' +
-        '</div>' +
-
-        '<div class="p-4 rounded-2xl bg-gradient-to-br from-amber-500 via-orange-500 to-rose-600 text-white shadow-sm space-y-1">' +
-          '<div class="flex items-center justify-between text-[11px] font-bold text-amber-100">' +
-            '<span>📆 DOANH THU THÁNG ' + selectedMonthKey.split('-').reverse().join('/') + '</span>' +
-            '<span class="px-2 py-0.5 rounded-full bg-white/20">' + monthOrders + ' đơn</span>' +
-          '</div>' +
-          '<div class="text-2xl font-black tracking-tight">' + formatCurrency(monthRev) + '</div>' +
-          '<div class="text-[11px] text-amber-50 font-semibold">Tổng ' + monthCups + ' ly • Voucher giảm ' + formatCurrency(monthDiscount) + '</div>' +
-        '</div>';
-
-      if (weekLabelEl) {
-        weekLabelEl.textContent = getLocalDateKey(weekStart.toISOString()).slice(5).split('-').reverse().join('/') +
-          ' → ' + getLocalDateKey(weekEnd.toISOString()).slice(5).split('-').reverse().join('/');
-      }
-
-      if (barsEl) {
-        const dayLabels = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
-        const maxVal = Math.max.apply(null, dailyBuckets.concat([1]));
-        barsEl.innerHTML = dailyBuckets.map(function(val, i) {
-          const pct = val > 0 ? Math.max(14, Math.round((val / maxVal) * 100)) : 5;
-          const shortVal = val >= 1000 ? Math.round(val / 1000) + 'k' : '0';
-          return (
-            '<div class="flex flex-col items-center justify-end h-full gap-1">' +
-              '<span class="text-[9.5px] font-extrabold text-slate-600 dark:text-slate-300">' + shortVal + '</span>' +
-              '<div class="w-full max-w-[28px] rounded-t-lg ' + (val > 0 ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-slate-700') + ' transition-all" style="height:' + pct + '%"></div>' +
-              '<span class="text-[10px] font-bold text-slate-500">' + dayLabels[i] + '</span>' +
-            '</div>'
-          );
-        }).join('');
-      }
-
-      if (breakdownEl) {
-        breakdownEl.innerHTML =
-          '<div class="flex items-center justify-between p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-700">' +
-            '<span class="text-slate-600 dark:text-slate-300 font-semibold">📲 Chuyển khoản QR:</span>' +
-            '<span class="font-extrabold text-emerald-600">' + formatCurrency(monthQrRev) + '</span>' +
-          '</div>' +
-          '<div class="flex items-center justify-between p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-700">' +
-            '<span class="text-slate-600 dark:text-slate-300 font-semibold">💵 Tiền mặt (COD):</span>' +
-            '<span class="font-extrabold text-blue-600">' + formatCurrency(monthCodRev) + '</span>' +
-          '</div>' +
-          '<div class="flex items-center justify-between p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-700">' +
-            '<span class="text-slate-600 dark:text-slate-300 font-semibold">✕ Đơn hủy trong tháng:</span>' +
-            '<span class="font-bold text-rose-600">' + monthCancelled.length + ' đơn (Shop: ' + shopCancelledCount + ' • Khách: ' + custCancelledCount + ')</span>' +
-          '</div>';
-      }
     }
 
     function renderShopCancelReasonsChips() {
-      const container = document.getElementById('shopCancelReasonsChips');
-      if (!container) return;
-      const list = Array.isArray(state.shopCancelReasons) ? state.shopCancelReasons : [];
-
-      if (list.length === 0) {
-        container.innerHTML = '<span class="text-[11px] text-slate-400 italic">Chưa có lý do mẫu nào. Hãy thêm lý do bên dưới!</span>';
+      const chipsWrap = document.getElementById('shopCancelReasonsChips');
+      if (!chipsWrap) return;
+      const reasons = Array.isArray(state.shopCancelReasons) ? state.shopCancelReasons : [];
+      if (reasons.length === 0) {
+        chipsWrap.innerHTML = '<span class="text-[11px] text-slate-400">Chưa có lý do mẫu nào. Hãy thêm lý do bên dưới.</span>';
         return;
       }
-
-      container.innerHTML = list.map(function(reason, idx) {
-        const safeAttr = reason.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      chipsWrap.innerHTML = reasons.map(function(reason, idx) {
+        const escaped = String(reason).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
         return (
-          '<div class="inline-flex items-center rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 overflow-hidden">' +
-            '<button type="button" onclick="pickShopCancelReason(\'' + safeAttr + '\')" class="px-2.5 py-1.5 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-[11px] font-semibold text-slate-700 dark:text-slate-200 text-left cursor-pointer">' +
+          '<div class="inline-flex items-center rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 overflow-hidden">' +
+            '<button type="button" onclick="pickShopCancelReason(\'' + escaped + '\')" class="px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-left cursor-pointer">' +
               reason +
             '</button>' +
             '<button type="button" onclick="deleteShopCancelReason(' + idx + ')" title="Xóa lý do mẫu này" class="px-2 py-1.5 text-[10px] font-bold text-slate-400 hover:text-red-600 border-l border-slate-200 dark:border-slate-700 cursor-pointer">✕</button>' +
@@ -4271,30 +3853,27 @@
     }
 
     function pickShopCancelReason(reasonText) {
-      const input = document.getElementById('shopCancelOrderReasonInput');
-      if (input) {
-        input.value = reasonText;
-        input.focus();
-      }
+      const textarea = document.getElementById('shopCancelOrderReasonInput');
+      if (textarea) textarea.value = reasonText;
     }
 
     function addCustomShopCancelReason() {
       if (!canManageShopOrders()) return;
-      const input = document.getElementById('newShopCancelReasonInput');
-      const val = (input ? input.value : '').trim();
+      const inp = document.getElementById('newShopCancelReasonInput');
+      const val = (inp ? inp.value : '').trim();
       if (!val) {
-        showToast('Vui lòng nhập nội dung lý do muốn thêm!', 'warning');
+        showToast('Vui lòng nhập nội dung lý do muốn thêm!', 'error');
         return;
       }
-      state.shopCancelReasons = state.shopCancelReasons || [];
+      state.shopCancelReasons = Array.isArray(state.shopCancelReasons) ? state.shopCancelReasons : [];
       if (!state.shopCancelReasons.includes(val)) {
         state.shopCancelReasons.unshift(val);
         saveAppState();
       }
-      if (input) input.value = '';
-      renderShopCancelReasonsChips();
+      if (inp) inp.value = '';
       pickShopCancelReason(val);
-      showToast('Đã lưu lý do hủy mới của shop!', 'success');
+      renderShopCancelReasonsChips();
+      showToast('Đã lưu lý do mới vào danh sách của quán!', 'success');
     }
 
     function deleteShopCancelReason(idx) {
@@ -4307,13 +3886,11 @@
 
     function openShopCancelOrderModal(orderId) {
       if (!canManageShopOrders()) return;
-      const order = state.orders.find(function(o) { return o.id === orderId; });
-      if (!order || order.status !== 'pending') return;
-
-      state.shopCancellingOrderId = orderId;
+      const order = state.orders.find(function(o) { return o.id === orderId && o.status === 'pending'; });
+      if (!order) return;
+      state.shopCancellingOrderId = order.id;
       document.getElementById('shopCancelOrderSummaryText').textContent =
-        'Đơn #' + order.id.slice(-5) + ' • Khách: ' + order.customerName + ' (' + order.customerPhone + ') • ' +
-        order.totalCups + ' ly (' + formatCurrency(order.totalAmount) + ')';
+        'Đơn #' + order.id.slice(-5) + ' • Khách: ' + order.customerName + ' (' + order.customerPhone + ') • ' + order.totalCups + ' ly - ' + formatCurrency(order.totalAmount);
       document.getElementById('shopCancelOrderReasonInput').value = '';
       renderShopCancelReasonsChips();
       document.getElementById('shopCancelOrderModal').classList.remove('hidden');
@@ -4321,467 +3898,847 @@
 
     function closeShopCancelOrderModal() {
       state.shopCancellingOrderId = null;
-      document.getElementById('shopCancelOrderModal').classList.add('hidden');
+      const modal = document.getElementById('shopCancelOrderModal');
+      if (modal) modal.classList.add('hidden');
     }
 
     function submitShopCancelOrder(event) {
       event.preventDefault();
       if (!canManageShopOrders() || !state.shopCancellingOrderId) return;
-
       const reason = document.getElementById('shopCancelOrderReasonInput').value.trim();
       if (!reason) {
-        showToast('Vui lòng chọn hoặc nhập lý do shop hủy đơn!', 'error');
+        showToast('Vui lòng chọn hoặc nhập lý do hủy đơn!', 'error');
         return;
       }
 
       const order = state.orders.find(function(o) { return o.id === state.shopCancellingOrderId; });
-      if (!order || order.status !== 'pending') {
-        closeShopCancelOrderModal();
-        return;
-      }
+      if (order && order.status === 'pending') {
+        const staffAcc = getActiveStaffAccount();
+        const actorName = staffAcc ? ('NV ' + staffAcc.name) : ('Admin ' + (state.loggedInAdmin || ''));
+        order.status = 'cancelled';
+        order.cancelledBy = 'shop';
+        order.cancelledByActor = actorName;
+        order.cancelReason = reason;
+        order.cancelledAt = new Date().toISOString();
 
-      const staff = getActiveStaffAccount();
-      if (staff) {
-        staff.activeShiftActionsCount = Number(staff.activeShiftActionsCount || 0) + 1;
-        staff.lastActivityAt = new Date().toISOString();
-      }
-      order.status = 'cancelled';
-      order.cancelledBy = 'shop';
-      order.cancelledByActor = isAdminAuthenticated() ? ('Admin (' + state.loggedInAdmin + ')') : (staff ? ('NV ' + staff.name) : 'Quán');
-      order.cancelReason = reason;
-      order.cancelledAt = new Date().toISOString();
+        if (staffAcc) {
+          staffAcc.activeShiftActionsCount = Number(staffAcc.activeShiftActionsCount || 0) + 1;
+          staffAcc.lastActivityAt = new Date().toISOString();
+        }
 
-      if (order.appliedVoucher && order.appliedVoucher.memberId && order.appliedVoucher.id) {
-        const m = state.members.find(function(mem) { return mem.id === order.appliedVoucher.memberId; });
-        const v = (m && m.vouchers) ? m.vouchers.find(function(vc) { return vc.id === order.appliedVoucher.id; }) : null;
-        if (v) v.used = false;
+        if (order.appliedVoucher) {
+          const m = state.members.find(function(mem) { return mem.id === order.appliedVoucher.memberId; });
+          const v = (m && m.vouchers) ? m.vouchers.find(function(vc) { return vc.id === order.appliedVoucher.id; }) : null;
+          if (v) v.used = false;
+        }
+        saveAppState();
+        renderOrdersAdminView();
+        renderCustomerOrdersView();
+        showToast('Shop đã hủy đơn #' + order.id.slice(-5) + ' và thông báo lý do cho khách!', 'warning');
       }
-
-      saveAppState();
-      renderCustomerMenu();
-      renderCustomerOrdersView();
-      renderMemberLookupResult();
-      renderOrdersAdminView();
       closeShopCancelOrderModal();
-      showToast('Shop đã hủy đơn #' + order.id.slice(-5) + ' và cập nhật lý do cho khách.', 'info');
     }
 
     function deleteSingleOrderByAdmin(orderId) {
-      if (!isAdminAuthenticated()) return;
-      const beforeLen = state.orders.length;
-      state.orders = state.orders.filter(function(o) { return o.id !== orderId; });
-      if (state.orders.length === beforeLen) return;
+      if (!isAdminAuthenticated()) {
+        showToast('Chỉ tài khoản Admin mới có quyền xóa đơn khỏi lịch sử!', 'error');
+        return;
+      }
+      const idx = state.orders.findIndex(function(o) { return o.id === orderId; });
+      if (idx < 0) return;
+      const target = state.orders[idx];
+      if (target.status === 'pending') {
+        showToast('Đơn đang chờ giao chưa thể xóa! Hãy hoàn tất giao hoặc hủy đơn trước.', 'warning');
+        return;
+      }
+      state.orders.splice(idx, 1);
       saveAppState();
-      renderCustomerMenu();
-      renderCustomerOrdersView();
       renderOrdersAdminView();
-      showToast('Đã xóa bản ghi đơn hàng khỏi lịch sử.', 'info');
+      renderCustomerOrdersView();
+      showToast('Đã xóa đơn #' + target.id.slice(-5) + ' khỏi lịch sử hệ thống!', 'info');
     }
 
     function openAdminClearHistoryModal(mode) {
-      if (!isAdminAuthenticated()) return;
-      const titleEl = document.getElementById('adminDeleteHistoryTitle');
-      const descEl = document.getElementById('adminDeleteHistoryDesc');
+      if (!isAdminAuthenticated()) {
+        showToast('Chỉ tài khoản Admin mới có quyền dọn lịch sử đơn hàng!', 'error');
+        return;
+      }
       const cancelledCount = state.orders.filter(function(o) { return o.status === 'cancelled'; }).length;
-      const completedCount = state.orders.filter(function(o) { return o.status === 'completed'; }).length;
+      const finishedCount = state.orders.filter(function(o) { return o.status === 'cancelled' || o.status === 'completed'; }).length;
 
-      if (mode === 'cancelled') {
-        if (cancelledCount === 0) {
-          showToast('Hiện không có đơn hủy nào trong lịch sử.', 'info');
-          return;
-        }
-        state.adminDeleteHistoryMode = 'cancelled';
-        if (titleEl) titleEl.textContent = 'Xóa Toàn Bộ Đơn Đã Hủy';
-        if (descEl) {
-          descEl.innerHTML = 'Bạn chuẩn bị xóa vĩnh viễn <strong>' + cancelledCount + ' đơn hàng đã hủy</strong> (bao gồm đơn khách hủy và đơn shop hủy). Các đơn đang chờ giao và đơn đã giao thành công vẫn được giữ nguyên.';
-        }
-      } else {
-        const totalHistory = cancelledCount + completedCount;
-        if (totalHistory === 0) {
-          showToast('Hiện không có đơn lịch sử (đã giao / đã hủy) nào để xóa.', 'info');
-          return;
-        }
-        state.adminDeleteHistoryMode = 'all_history';
-        if (titleEl) titleEl.textContent = 'Dọn Toàn Bộ Lịch Sử Đơn Hàng';
-        if (descEl) {
-          descEl.innerHTML = 'Bạn chuẩn bị xóa vĩnh viễn <strong>' + totalHistory + ' đơn lịch sử</strong> (' + completedCount + ' đơn đã giao + ' + cancelledCount + ' đơn đã hủy). Các đơn đang chờ giao vẫn được giữ nguyên.';
-        }
+      if (mode === 'cancelled' && cancelledCount === 0) {
+        showToast('Hiện không có đơn đã hủy nào trong lịch sử.', 'info');
+        return;
+      }
+      if (mode === 'all_history' && finishedCount === 0) {
+        showToast('Hiện không có đơn lịch sử (đã giao / đã hủy) nào để xóa.', 'info');
+        return;
       }
 
+      state.adminDeleteHistoryMode = mode;
+      const titleEl = document.getElementById('adminDeleteHistoryTitle');
+      const descEl = document.getElementById('adminDeleteHistoryDesc');
+      if (mode === 'cancelled') {
+        if (titleEl) titleEl.textContent = 'Xóa Tất Cả Đơn Đã Hủy (' + cancelledCount + ' đơn)';
+        if (descEl) descEl.textContent = 'Hệ thống sẽ xóa vĩnh viễn toàn bộ ' + cancelledCount + ' đơn hàng đã bị hủy (khách hủy & shop hủy) để danh sách đơn gọn gàng hơn. Các đơn chờ giao và đơn đã giao thành công vẫn được giữ nguyên.';
+      } else {
+        if (titleEl) titleEl.textContent = 'Dọn Toàn Bộ Lịch Sử Đơn (' + finishedCount + ' đơn)';
+        if (descEl) descEl.textContent = 'Hệ thống sẽ xóa toàn bộ ' + finishedCount + ' đơn đã giao xong và đơn đã hủy khỏi lịch sử. Các đơn đang chờ giao vẫn được giữ nguyên. Lưu ý: Doanh thu trong bảng thống kê được tính từ các đơn đã giao nên hãy cân nhắc trước khi dọn toàn bộ!';
+      }
       document.getElementById('adminDeleteHistoryModal').classList.remove('hidden');
     }
 
     function closeAdminDeleteHistoryModal() {
       state.adminDeleteHistoryMode = null;
-      document.getElementById('adminDeleteHistoryModal').classList.add('hidden');
+      const modal = document.getElementById('adminDeleteHistoryModal');
+      if (modal) modal.classList.add('hidden');
     }
 
     function confirmAdminDeleteHistory() {
       if (!isAdminAuthenticated() || !state.adminDeleteHistoryMode) return;
-      const mode = state.adminDeleteHistoryMode;
-      const beforeLen = state.orders.length;
-
-      if (mode === 'cancelled') {
+      const beforeCount = state.orders.length;
+      if (state.adminDeleteHistoryMode === 'cancelled') {
         state.orders = state.orders.filter(function(o) { return o.status !== 'cancelled'; });
-      } else if (mode === 'all_history') {
+      } else {
         state.orders = state.orders.filter(function(o) { return o.status === 'pending'; });
       }
-
-      const removedCount = beforeLen - state.orders.length;
+      const deletedCount = beforeCount - state.orders.length;
       saveAppState();
-      renderCustomerMenu();
-      renderCustomerOrdersView();
       renderOrdersAdminView();
+      renderCustomerOrdersView();
       closeAdminDeleteHistoryModal();
-      showToast('Đã xóa ' + removedCount + ' đơn hàng khỏi lịch sử.', 'success');
+      showToast('Đã xóa ' + deletedCount + ' đơn khỏi lịch sử!', 'success');
     }
 
-    function renderOrdersAdminView() {
-      const pendingPill = document.getElementById('pendingOrderPill');
-      const pendingCount = state.orders.filter(function(o) { return o.status === 'pending'; }).length;
-      if (pendingPill) pendingPill.textContent = pendingCount;
+    function renderMemberRegistrationCard() {
+      const wrapper = document.getElementById('memberRegisterWrapper');
+      if (!wrapper) return;
+      const acc = getActiveCustomerAccount();
 
-      if (!canManageShopOrders()) return;
-      const isAdmin = isAdminAuthenticated();
-      renderRevenueDashboard();
-
-      const container = document.getElementById('ordersAdminContainer');
-      const statusFilter = document.getElementById('orderStatusFilter')?.value || 'all';
-      if (!container) return;
-
-      const filtered = state.orders.filter(function(o) {
-        if (statusFilter === 'pending') return o.status === 'pending';
-        if (statusFilter === 'completed') return o.status === 'completed';
-        if (statusFilter === 'cancelled_customer') return o.status === 'cancelled' && o.cancelledBy !== 'shop';
-        if (statusFilter === 'cancelled_shop') return o.status === 'cancelled' && o.cancelledBy === 'shop';
-        return true;
-      });
-
-      if (filtered.length === 0) {
-        container.innerHTML = '<div class="col-span-full py-10 text-center text-xs text-slate-400">Chưa có đơn hàng nào phù hợp bộ lọc.</div>';
+      if (!acc) {
+        wrapper.innerHTML =
+          '<div class="bg-white/95 dark:bg-slate-900 rounded-3xl border border-amber-300/80 dark:border-amber-800/70 p-5 text-center space-y-3 shadow-xs">' +
+            '<div class="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300 flex items-center justify-center text-2xl mx-auto">🔒</div>' +
+            '<h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">Đăng Nhập Tài Khoản Khách Để Đăng Ký Thẻ Thành Viên</h3>' +
+            '<p class="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto leading-relaxed">' +
+              'Khách hàng cần tạo & đăng nhập tài khoản đặt nước trước khi mở khóa đăng ký Thẻ Thành Viên và tích điểm thăng hạng.' +
+            '</p>' +
+            '<div class="flex items-center justify-center gap-2 pt-1">' +
+              '<button type="button" onclick="openCustomerAuthModal(\'login\')" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">🔑 Đăng nhập ngay</button>' +
+              '<button type="button" onclick="openCustomerAuthModal(\'register\')" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold cursor-pointer">✨ Tạo tài khoản</button>' +
+            '</div>' +
+          '</div>';
         return;
       }
 
-      container.innerHTML = filtered.map(function(o) {
-        const isDone = o.status === 'completed';
-        const isCancelled = o.status === 'cancelled';
-        const isShopCancelled = isCancelled && o.cancelledBy === 'shop';
-        const itemsText = (o.items || []).map(function(it) {
-          const tops = (it.toppings || []).map(function(t) { return t.name; }).join(', ');
-          return it.qty + 'x ' + it.name + ' (' + it.size + ', ' + it.ice + ', ' + it.sugar + (tops ? ' + ' + tops : '') + ')';
-        }).join(' • ');
+      const existingCard = state.members.find(function(m) {
+        return normalizePhone(m.phone) === normalizePhone(acc.phone);
+      });
 
-        const accTag = o.hasCustomerAccount
-          ? '<span class="px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold">✓ Có TK (' + (o.addressMode === 'fixed' ? 'Cố định' : 'Linh hoạt') + ')</span>'
-          : '<span class="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 text-[10px] font-semibold">Khách vãng lai</span>';
-
-        const adminSingleDeleteBtn = isAdmin
-          ? '<button type="button" onclick="deleteSingleOrderByAdmin(\'' + o.id + '\')" title="Admin xóa đơn này khỏi lịch sử" class="px-2 py-1 rounded-lg bg-red-50 hover:bg-red-100 dark:bg-red-950/70 text-red-600 dark:text-red-300 text-[10.5px] font-bold cursor-pointer">🗑️ Xóa</button>'
-          : '';
-
-        return (
-          '<div class="p-4 rounded-2xl border ' +
-          (isCancelled ? 'border-red-200 dark:border-red-900/60 bg-red-50/20' : 'border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50') +
-          ' space-y-2.5 flex flex-col justify-between">' +
-            '<div class="space-y-1.5">' +
-              '<div class="flex items-start justify-between gap-2">' +
-                '<div>' +
-                  '<div class="flex items-center gap-1.5 flex-wrap">' +
-                    '<span class="text-sm font-extrabold text-slate-900 dark:text-white">' + o.customerName + ' • ' + o.customerPhone + '</span>' +
-                    accTag +
-                  '</div>' +
-                  '<div class="text-xs text-slate-500">📍 ' + o.customerAddress + '</div>' +
-                '</div>' +
-                '<span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold ' +
-                (isCancelled ? 'bg-red-100 text-red-700' : (isDone ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800')) +
-                '">' + (isShopCancelled ? '🏪 Shop hủy' : (isCancelled ? '✕ Khách hủy' : (isDone ? '✓ Đã giao' : '⏳ Chờ giao'))) + '</span>' +
-              '</div>' +
-              '<div class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-200">' +
-                '<strong>' + o.totalCups + ' ly:</strong> ' + itemsText +
-              '</div>' +
-              (o.paymentMethod === 'qr' && o.transferBillImage
-                ? '<div class="p-2.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 space-y-1.5">' +
-                    '<div class="flex items-center justify-between text-[11px] font-extrabold text-emerald-800 dark:text-emerald-300">' +
-                      '<span>🧾 Bill chuyển khoản khách gửi</span>' +
-                      '<span>Lời nhắn SĐT: ' + (o.transferNote || o.customerPhone) + '</span>' +
-                    '</div>' +
-                    '<a href="' + o.transferBillImage + '" target="_blank" rel="noopener" class="block">' +
-                      '<img src="' + o.transferBillImage + '" alt="Bill chuyển khoản" class="max-h-36 rounded-lg border border-emerald-200 dark:border-emerald-700 object-contain bg-white" />' +
-                    '</a>' +
-                  '</div>'
-                : '') +
-              (isCancelled && o.cancelReason
-                ? '<div class="p-2 rounded-xl bg-red-100/70 dark:bg-red-950/60 text-[11px] text-red-800 dark:text-red-200 font-semibold">' + (isShopCancelled ? ('🏪 Lý do quán hủy (' + (o.cancelledByActor || 'Shop') + '): ') : '👤 Lý do khách hủy: ') + o.cancelReason + '</div>'
-                : '') +
+      if (existingCard) {
+        wrapper.innerHTML =
+          '<div class="bg-emerald-50/80 dark:bg-emerald-950/40 rounded-3xl border border-emerald-200 dark:border-emerald-800 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">' +
+            '<div>' +
+              '<div class="text-xs font-extrabold text-emerald-900 dark:text-emerald-200">✓ Tài khoản ' + acc.name + ' (' + acc.phone + ') đã đăng ký Thẻ Thành Viên!</div>' +
+              '<div class="text-[11px] text-emerald-700 dark:text-emerald-300 mt-0.5">Mã thẻ: <strong>' + existingCard.cardCode + '</strong> • Điểm hiện tại: <strong>' + existingCard.points + ' điểm</strong></div>' +
             '</div>' +
-            '<div class="pt-2 border-t border-slate-200/70 dark:border-slate-700 flex items-center justify-between gap-2">' +
-              '<div>' +
-                '<span class="text-[10.5px] text-slate-400 block">' + (o.paymentMethod === 'qr' ? 'QR Banking' : 'COD') + (o.discount ? ' • Giảm ' + formatCurrency(o.discount) : '') + '</span>' +
-                '<span class="text-sm font-extrabold text-emerald-600">' + formatCurrency(o.totalAmount) + '</span>' +
-              '</div>' +
-              (isCancelled
-                ? '<div class="flex items-center gap-2">' +
-                    '<span class="text-xs font-bold text-red-500">' + (isShopCancelled ? 'Shop đã hủy' : 'Khách đã hủy') + '</span>' +
-                    adminSingleDeleteBtn +
-                  '</div>'
-                : isDone
-                  ? '<div class="flex items-center gap-2">' +
-                      '<span class="text-xs font-bold text-emerald-600">Hoàn tất (+' + o.earnedPoints + 'đ)</span>' +
-                      adminSingleDeleteBtn +
-                    '</div>'
-                  : '<div class="flex items-center gap-1.5">' +
-                      '<button type="button" onclick="openShopCancelOrderModal(\'' + o.id + '\')" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/70 text-rose-600 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-xs font-extrabold cursor-pointer">❌ Hủy đơn</button>' +
-                      '<button type="button" onclick="markOrderDelivered(\'' + o.id + '\')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">✅ Giao thành công</button>' +
-                    '</div>') +
-            '</div>' +
-          '</div>'
-        );
-      }).join('');
+            '<button type="button" onclick="quickSelectMemberPhone(\'' + existingCard.phone + '\')" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold shrink-0 cursor-pointer">Xem chi tiết thẻ</button>' +
+          '</div>';
+        return;
+      }
+
+      wrapper.innerHTML =
+        '<div class="bg-white/95 dark:bg-slate-900 rounded-3xl border border-emerald-200/80 dark:border-slate-800 p-4 sm:p-5 space-y-3 shadow-xs">' +
+          '<div>' +
+            '<span class="inline-block px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 text-[10px] font-extrabold uppercase mb-1">Đã mở khóa quyền đăng ký</span>' +
+            '<h3 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white">✨ Đăng Ký Thẻ Thành Viên Mới</h3>' +
+            '<p class="text-xs text-slate-500 dark:text-slate-400">Tạo thẻ liên kết với tài khoản <strong>' + acc.name + '</strong>. Sau khi quán duyệt thẻ, Ví Voucher sẽ được kích hoạt.</p>' +
+          '</div>' +
+          '<form onsubmit="handleMemberRegister(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">' +
+            '<input id="memberRegNameInput" type="text" required value="' + acc.name.replace(/"/g, '&quot;') + '" placeholder="Họ và tên khách hàng *" class="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white" />' +
+            '<input id="memberRegPhoneInput" type="tel" required value="' + acc.phone + '" placeholder="Số điện thoại đăng ký *" class="px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-mono text-slate-900 dark:text-white" />' +
+            '<button type="submit" class="py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-extrabold text-xs shadow-sm transition cursor-pointer">' +
+              'Gửi đăng ký thẻ' +
+            '</button>' +
+          '</form>' +
+        '</div>';
     }
 
-    function markOrderDelivered(orderId) {
-      if (!canManageShopOrders()) return;
-      const order = state.orders.find(function(o) { return o.id === orderId; });
-      if (!order || order.status !== 'pending') return;
-
-      const activeStaff = getActiveStaffAccount();
-      if (activeStaff) {
-        activeStaff.activeShiftActionsCount = Number(activeStaff.activeShiftActionsCount || 0) + 1;
-        activeStaff.lastActivityAt = new Date().toISOString();
+    function handleMemberRegister(event) {
+      event.preventDefault();
+      const acc = getActiveCustomerAccount();
+      if (!acc) {
+        showToast('Bạn cần đăng nhập tài khoản khách trước khi đăng ký thẻ thành viên!', 'error');
+        openCustomerAuthModal('ask');
+        return;
       }
 
-      order.status = 'completed';
-      order.completedAt = new Date().toISOString();
-      const phoneDigits = normalizePhone(order.customerPhone);
-      const earned = Number(order.earnedPoints || 0);
-      const cups = Number(order.totalCups || 0);
+      const fullName = document.getElementById('memberRegNameInput').value.trim();
+      const rawPhone = document.getElementById('memberRegPhoneInput').value.trim();
+      const phoneCheck = validateStrictZeroTenDigitPhone(rawPhone);
 
-      let member = state.members.find(function(m) { return normalizePhone(m.phone) === phoneDigits; });
-      if (member) {
-        const prevTier = getTierInfo(member.points || 0);
-        member.points = Number(member.points || 0) + earned;
-        member.ordersCount = Number(member.ordersCount || 0) + 1;
-        member.cupsCount = Number(member.cupsCount || 0) + cups;
-        const newTier = getTierInfo(member.points);
-
-        if (member.status === 'approved' && newTier.level > prevTier.level) {
-          member.vouchers = member.vouchers || [];
-          const tierRewards = {
-            2: { code: 'LENBAC15K', title: 'Quà lên Hạng Bạc - Giảm 15.000đ', amount: 15000, minOrder: 30000 },
-            3: { code: 'LENVANG25K', title: 'Quà lên Hạng Vàng - Giảm 25.000đ', amount: 25000, minOrder: 40000 },
-            4: { code: 'BACHKIM35K', title: 'Quà lên Hạng Bạch Kim - Giảm 35.000đ', amount: 35000, minOrder: 50000 },
-            5: { code: 'KIMCUONG50K', title: 'Quà lên Hạng Kim Cương - Giảm 50.000đ', amount: 50000, minOrder: 70000 },
-            6: { code: 'LEGEND80K', title: 'Quà lên Hạng Legend - Giảm 80.000đ', amount: 80000, minOrder: 100000 }
-          };
-          const reward = tierRewards[newTier.level];
-          if (reward) {
-            member.vouchers.unshift({
-              id: 'v_up' + newTier.level + '_' + Date.now(),
-              code: reward.code,
-              title: reward.title,
-              amount: reward.amount,
-              minOrder: reward.minOrder,
-              used: false
-            });
-          }
-        }
+      if (!fullName || !phoneCheck.valid) {
+        showToast(phoneCheck.message || 'Vui lòng nhập đầy đủ Tên và SĐT hợp lệ!', 'error');
+        return;
       }
 
+      const existing = state.members.find(function(m) { return normalizePhone(m.phone) === phoneCheck.canonicalPhone; });
+      if (existing) {
+        state.lookupPhone = phoneCheck.canonicalPhone;
+        document.getElementById('memberLookupPhoneInput').value = phoneCheck.canonicalPhone;
+        renderMemberRegistrationCard();
+        renderMemberLookupResult();
+        showToast('SĐT này đã có thẻ thành viên trên hệ thống.', 'info');
+        return;
+      }
+
+      const randomCode = 'KOT-' + Math.floor(100000 + Math.random() * 900000);
+      const newMember = {
+        id: 'mem_' + Date.now(),
+        cardCode: randomCode,
+        fullName: fullName,
+        phone: phoneCheck.canonicalPhone,
+        points: 0,
+        status: 'pending',
+        vouchers: [],
+        createdAt: new Date().toISOString()
+      };
+
+      state.members.unshift(newMember);
+      state.lookupPhone = phoneCheck.canonicalPhone;
       saveAppState();
-      renderOrdersAdminView();
-      if (isAdminAuthenticated()) renderAdminMembersView();
+      document.getElementById('memberLookupPhoneInput').value = phoneCheck.canonicalPhone;
+      renderMemberRegistrationCard();
       renderMemberLookupResult();
-      renderMemberTierBenefitsBoard();
-      renderCustomerOrdersView();
-      showToast('Đã giao đơn của ' + order.customerName + '!', 'success');
+      renderCustomerMenu();
+      updateCartUI();
+      if (isAdminAuthenticated()) renderAdminMembersView();
+      showToast('Đã gửi đăng ký thẻ! Chờ Admin duyệt để mở khóa Ví Voucher.', 'success');
     }
 
-    function renderAdminMembersView() {
-      if (!isAdminAuthenticated()) return;
-      renderAdminStaffAccountsGrid();
-      renderAdminStaffWorkHoursSummary();
-      renderAdminStaffShiftApprovalList();
-      renderAdminCustomerAccountsTable();
-      renderAdminTierPerksEditor();
+    function handleMemberLookup(event) {
+      event.preventDefault();
+      const phone = document.getElementById('memberLookupPhoneInput').value.trim();
+      state.lookupPhone = phone;
+      renderMemberLookupResult();
+    }
 
-      const pendingPill = document.getElementById('pendingMemberPill');
-      const listEl = document.getElementById('adminMembersList');
-      const selectEl = document.getElementById('giftVoucherMemberSelect');
-      const updatesListEl = document.getElementById('adminUpdatesList');
-
-      const pendingCount = state.members.filter(function(m) { return m.status !== 'approved'; }).length;
-      if (pendingPill) pendingPill.textContent = pendingCount;
-
-      if (listEl) {
-        if (state.members.length === 0) {
-          listEl.innerHTML = '<div class="col-span-full py-6 text-center text-xs text-slate-400">Chưa có khách nào đăng ký thẻ thành viên.</div>';
-        } else {
-          listEl.innerHTML = state.members.map(function(m) {
-            const approved = m.status === 'approved';
-            const tier = getTierInfo(m.points || 0);
-            const activeVouchersCount = (m.vouchers || []).filter(function(v) { return !v.used; }).length;
-            return (
-              '<div class="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 flex items-center justify-between gap-2.5">' +
-                '<div>' +
-                  '<div class="flex items-center gap-1.5 flex-wrap">' +
-                    '<span class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">' + m.name + '</span>' +
-                    '<span class="px-2 py-0.5 rounded-md bg-gradient-to-r ' + tier.gradient + ' text-white text-[10px] font-extrabold">' + tier.badge + '</span>' +
-                  '</div>' +
-                  '<div class="text-xs font-mono text-slate-500 mt-0.5">' + m.phone + ' • <strong>' + (m.points || 0) + ' điểm</strong> • ' + activeVouchersCount + ' voucher</div>' +
-                '</div>' +
-                (approved
-                  ? '<span class="px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 text-[11px] font-extrabold shrink-0">✓ Đã duyệt</span>'
-                  : '<button type="button" onclick="approveMemberCard(\'' + m.id + '\')" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold shrink-0 cursor-pointer">Duyệt thẻ</button>') +
-              '</div>'
-            );
-          }).join('');
-        }
-      }
-
-      if (selectEl) {
-        const approvedMembers = state.members.filter(function(m) { return m.status === 'approved'; });
-        selectEl.innerHTML = '<option value="">-- Chọn thẻ thành viên đã duyệt --</option>' +
-          approvedMembers.map(function(m) {
-            return '<option value="' + m.id + '">' + m.name + ' (' + m.phone + ' - ' + (m.points || 0) + 'đ)</option>';
-          }).join('');
-      }
+    function renderMemberLookupResult() {
+      const container = document.getElementById('memberResultContainer');
+      const updatesListEl = document.getElementById('memberShopUpdatesList');
 
       if (updatesListEl) {
         updatesListEl.innerHTML = state.shopUpdates.map(function(u) {
           return (
-            '<div class="p-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between gap-2 text-xs">' +
-              '<div class="truncate"><span class="font-bold text-emerald-700 dark:text-emerald-300">[' + u.badge + ']</span> ' + u.title + '</div>' +
-              '<button type="button" onclick="deleteShopUpdate(\'' + u.id + '\')" class="text-red-500 font-bold shrink-0 cursor-pointer">Xóa</button>' +
+            '<div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700">' +
+              '<div class="flex items-center gap-2 mb-1">' +
+                '<span class="px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 text-[10px] font-extrabold uppercase">' + u.badge + '</span>' +
+                '<span class="text-[11px] text-slate-400">' + u.createdAt + '</span>' +
+              '</div>' +
+              '<div class="text-xs font-bold text-slate-900 dark:text-white">' + u.title + '</div>' +
+              '<p class="text-[11.5px] text-slate-600 dark:text-slate-300 mt-0.5 leading-relaxed">' + u.content + '</p>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      if (!container) return;
+
+      const acc = getActiveCustomerAccount();
+      const targetLookup = state.lookupPhone || (acc ? acc.phone : '');
+      const digits = normalizePhone(targetLookup);
+
+      if (!digits) {
+        container.innerHTML = '';
+        return;
+      }
+
+      const member = state.members.find(function(m) { return normalizePhone(m.phone) === digits; });
+      if (!member) {
+        container.innerHTML =
+          '<div class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-200">' +
+            'Không tìm thấy thẻ thành viên cho SĐT <strong>' + targetLookup + '</strong>.' +
+          '</div>';
+        return;
+      }
+
+      const tier = getTierInfo(member.points);
+      const isApproved = member.status === 'approved';
+      const activeVouchers = (member.vouchers || []).filter(function(v) { return !v.used; });
+
+      container.innerHTML =
+        '<div class="space-y-3">' +
+          '<div class="rounded-3xl bg-gradient-to-br ' + tier.gradient + ' text-white p-5 shadow-lg space-y-3.5">' +
+            '<div class="flex items-start justify-between gap-2">' +
+              '<div>' +
+                '<span class="text-[10px] font-bold uppercase tracking-widest text-white/80">DRINK K - O TEA MEMBER</span>' +
+                '<h3 class="text-lg font-extrabold tracking-tight mt-0.5">' + member.fullName + '</h3>' +
+                '<p class="text-xs text-white/85 font-mono">' + member.phone + ' • ' + member.cardCode + '</p>' +
+              '</div>' +
+              '<div class="text-right space-y-1">' +
+                '<span class="inline-block px-2.5 py-0.5 rounded-full bg-white/20 text-white text-[10.5px] font-extrabold">' + tier.badge + '</span>' +
+                '<div class="text-[10.5px] font-bold ' + (isApproved ? 'text-emerald-200' : 'text-amber-200') + '">' +
+                  (isApproved ? '✓ Đã duyệt thẻ' : '⏳ Chờ shop duyệt') +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="p-3 rounded-2xl bg-black/20 border border-white/15 space-y-1.5">' +
+              '<div class="flex items-baseline justify-between">' +
+                '<span class="text-xs text-white/85">Điểm tích lũy:</span>' +
+                '<span class="text-2xl font-black">' + member.points + ' <span class="text-xs font-semibold">điểm</span></span>' +
+              '</div>' +
+              '<div class="w-full h-2 rounded-full bg-white/20 overflow-hidden">' +
+                '<div class="h-full bg-white rounded-full" style="width:' + tier.progressPct + '%"></div>' +
+              '</div>' +
+              '<div class="flex items-center justify-between text-[11px] text-white/85">' +
+                '<span>' + tier.perk + '</span>' +
+                '<span>' + tier.nextLabel + '</span>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-2.5">' +
+            '<div class="flex items-center justify-between">' +
+              '<h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-200">🎟️ Ví Voucher Thành Viên</h4>' +
+              '<span class="text-xs font-bold text-emerald-600">' + (isApproved ? (activeVouchers.length + ' mã sẵn sàng') : 'Khóa cho đến khi duyệt thẻ') + '</span>' +
+            '</div>' +
+            (!isApproved
+              ? '<p class="text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 p-3 rounded-xl">Thẻ của bạn đang chờ Admin duyệt. Sau khi duyệt, các ưu đãi & voucher tặng riêng sẽ hiển thị tại đây.</p>'
+              : (activeVouchers.length === 0
+                  ? '<p class="text-xs text-slate-400">Chưa có voucher trong ví. Quán sẽ gửi tặng ưu đãi riêng cho thành viên trong các dịp đặc biệt!</p>'
+                  : activeVouchers.map(function(v) {
+                      return '<div class="p-2.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 flex items-center justify-between gap-2">' +
+                        '<div>' +
+                          '<div class="text-xs font-extrabold text-slate-900 dark:text-white">' + v.code + ' — Giảm ' + formatCurrency(v.amount) + '</div>' +
+                          '<div class="text-[11px] text-slate-500">' + v.title + ' • Đơn tối thiểu ' + formatCurrency(v.minOrder) + '</div>' +
+                        '</div>' +
+                        '<button type="button" onclick="switchMainView(\'order\')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold cursor-pointer">Dùng ngay</button>' +
+                      '</div>';
+                    }).join('')
+                )
+            ) +
+          '</div>' +
+        '</div>';
+    }
+
+    function renderMemberTierBenefitsBoard() {
+      const board = document.getElementById('memberTierBenefitsBoard');
+      if (!board) return;
+
+      const acc = getActiveCustomerAccount();
+      const targetPhone = normalizePhone(state.lookupPhone || (acc ? acc.phone : ''));
+      const matchedMember = targetPhone
+        ? state.members.find(function(m) { return normalizePhone(m.phone) === targetPhone; })
+        : null;
+      const currentTierKey = matchedMember ? getTierInfo(matchedMember.points).key : '';
+
+      const cardsHtml = TIER_DEFINITIONS.map(function(def) {
+        const perks = (state.tierPerks && Array.isArray(state.tierPerks[def.key])) ? state.tierPerks[def.key] : [];
+        const isCurrent = currentTierKey === def.key;
+
+        return (
+          '<div class="rounded-2xl border ' +
+          (isCurrent ? 'ring-2 ring-emerald-500 border-emerald-500 ' : (def.cardBorder + ' ')) +
+          'bg-slate-50/80 dark:bg-slate-800/60 overflow-hidden flex flex-col justify-between">' +
+            '<div class="p-3.5 bg-gradient-to-r ' + def.gradient + ' text-white flex items-center justify-between gap-2">' +
+              '<div>' +
+                '<div class="text-xs font-black tracking-wide">' + def.badge + '</div>' +
+                '<div class="text-[11px] text-white/90 font-semibold mt-0.5">Mốc điểm: <strong>' + def.rangeLabel + '</strong></div>' +
+              '</div>' +
+              (isCurrent ? '<span class="px-2 py-0.5 rounded-full bg-white text-slate-900 text-[10px] font-black">Hạng của bạn</span>' : '') +
+            '</div>' +
+            '<div class="p-3.5 flex-1 space-y-1.5">' +
+              (perks.length === 0
+                ? '<p class="text-[11.5px] text-slate-500 dark:text-slate-400 italic">Ưu đãi đặc quyền đang được Admin cập nhật...</p>'
+                : perks.map(function(p) {
+                    return '<div class="flex items-start gap-1.5 text-xs text-slate-700 dark:text-slate-200">' +
+                      '<span class="text-emerald-600 dark:text-emerald-400 font-bold shrink-0">✓</span>' +
+                      '<span>' + p + '</span>' +
+                    '</div>';
+                  }).join('')
+              ) +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+
+      board.innerHTML =
+        '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">' +
+          '<div>' +
+            '<span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[10px] font-extrabold uppercase mb-1">Quyền lợi thăng hạng</span>' +
+            '<h3 class="text-base font-extrabold text-slate-900 dark:text-white">👑 Bảng 6 Thứ Hạng Thành Viên Drink K - O Tea</h3>' +
+            '<p class="text-xs text-slate-500 dark:text-slate-400">Ly dưới 30.000đ tích <strong>+1 điểm</strong> • Ly từ 30.000đ trở lên tích <strong>+2 điểm</strong> khi giao xong.</p>' +
+          '</div>' +
+        '</div>' +
+        '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">' + cardsHtml + '</div>' +
+        '<div class="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">' +
+          '<h4 class="text-xs font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">📢 Cập Nhật Mới Từ Quán</h4>' +
+          '<div id="memberShopUpdatesList" class="space-y-2"></div>' +
+        '</div>';
+
+      const updatesListEl = document.getElementById('memberShopUpdatesList');
+      if (updatesListEl) {
+        updatesListEl.innerHTML = state.shopUpdates.map(function(u) {
+          return (
+            '<div class="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700">' +
+              '<div class="flex items-center gap-2 mb-1">' +
+                '<span class="px-2 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 text-[10px] font-extrabold uppercase">' + u.badge + '</span>' +
+                '<span class="text-[11px] text-slate-400">' + u.createdAt + '</span>' +
+              '</div>' +
+              '<div class="text-xs font-bold text-slate-900 dark:text-white">' + u.title + '</div>' +
+              '<p class="text-[11.5px] text-slate-600 dark:text-slate-300 mt-0.5 leading-relaxed">' + u.content + '</p>' +
             '</div>'
           );
         }).join('');
       }
     }
 
-    function getStaffActiveSessionMs(st) {
-      if (!st || !st.isOnline || !st.lastLoginAt) return 0;
-      const startTs = new Date(st.lastLoginAt).getTime();
-      if (isNaN(startTs)) return 0;
-      return Math.max(0, Date.now() - startTs);
+    function toLocalDateStr(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return y + '-' + m + '-' + d;
     }
 
-    function evaluateAntiFraudFlags(durationMs, actionsCount, startAtIso, lastActivityIso) {
+    function toLocalMonthStr(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      return y + '-' + m;
+    }
+
+    function getOrderEffectiveDate(order) {
+      const raw = order.completedAt || order.createdAt;
+      const dt = new Date(raw);
+      return isNaN(dt.getTime()) ? new Date() : dt;
+    }
+
+    function renderRevenueDashboard() {
+      const section = document.getElementById('adminOnlyRevenueSection');
+      if (!section) return;
+      if (!isAdminAuthenticated()) {
+        section.classList.add('hidden');
+        return;
+      }
+      section.classList.remove('hidden');
+
+      const dateInput = document.getElementById('revenueDatePicker');
+      const monthInput = document.getElementById('revenueMonthPicker');
+      const now = new Date();
+      if (dateInput && !dateInput.value) dateInput.value = toLocalDateStr(now);
+      if (monthInput && !monthInput.value) monthInput.value = toLocalMonthStr(now);
+
+      const selectedDateStr = dateInput ? dateInput.value : toLocalDateStr(now);
+      const selectedMonthStr = monthInput ? monthInput.value : toLocalMonthStr(now);
+
+      const parts = selectedDateStr.split('-').map(Number);
+      const anchorDate = (parts.length === 3) ? new Date(parts[0], parts[1] - 1, parts[2]) : now;
+      const dayOfWeek = anchorDate.getDay();
+      const diffToMonday = dayOfWeek === 0 ? -6 : (1 - dayOfWeek);
+      const weekStart = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), anchorDate.getDate() + diffToMonday);
+      const weekDays = [];
+      const dayLabels = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + i);
+        weekDays.push({
+          dateStr: toLocalDateStr(d),
+          shortDate: String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0'),
+          label: dayLabels[i],
+          amount: 0,
+          ordersCount: 0
+        });
+      }
+      const weekDateSet = new Set(weekDays.map(function(w) { return w.dateStr; }));
+
+      let dayRev = 0, dayOrders = 0, dayCups = 0;
+      let weekRev = 0, weekOrders = 0, weekCups = 0;
+      let monthRev = 0, monthOrders = 0, monthCups = 0;
+      let monthQrRev = 0, monthCodRev = 0;
+      let monthCancelledCount = 0;
+
+      state.orders.forEach(function(o) {
+        const effDate = getOrderEffectiveDate(o);
+        const oDateStr = toLocalDateStr(effDate);
+        const oMonthStr = toLocalMonthStr(effDate);
+
+        if (o.status === 'cancelled' && oMonthStr === selectedMonthStr) {
+          monthCancelledCount += 1;
+        }
+
+        if (o.status !== 'completed') return;
+        const amt = Number(o.totalAmount || 0);
+        const cups = Number(o.totalCups || 0);
+
+        if (oDateStr === selectedDateStr) {
+          dayRev += amt;
+          dayOrders += 1;
+          dayCups += cups;
+        }
+        if (weekDateSet.has(oDateStr)) {
+          weekRev += amt;
+          weekOrders += 1;
+          weekCups += cups;
+          const wd = weekDays.find(function(w) { return w.dateStr === oDateStr; });
+          if (wd) {
+            wd.amount += amt;
+            wd.ordersCount += 1;
+          }
+        }
+        if (oMonthStr === selectedMonthStr) {
+          monthRev += amt;
+          monthOrders += 1;
+          monthCups += cups;
+          if (o.paymentMethod === 'qr') monthQrRev += amt;
+          else monthCodRev += amt;
+        }
+      });
+
+      const cardsEl = document.getElementById('revenueSummaryCards');
+      if (cardsEl) {
+        cardsEl.innerHTML =
+          '<div class="p-4 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white shadow-sm space-y-1">' +
+            '<div class="flex items-center justify-between text-[11px] font-bold text-emerald-100">' +
+              '<span>📅 DOANH THU NGÀY</span>' +
+              '<span>' + selectedDateStr.split('-').reverse().join('/') + '</span>' +
+            '</div>' +
+            '<div class="text-xl sm:text-2xl font-black tracking-tight">' + formatCurrency(dayRev) + '</div>' +
+            '<div class="text-[11px] text-emerald-100">' + dayOrders + ' đơn hoàn tất • ' + dayCups + ' ly</div>' +
+          '</div>' +
+
+          '<div class="p-4 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white shadow-sm space-y-1">' +
+            '<div class="flex items-center justify-between text-[11px] font-bold text-blue-100">' +
+              '<span>📆 DOANH THU TUẦN</span>' +
+              '<span>' + weekDays[0].shortDate + ' - ' + weekDays[6].shortDate + '</span>' +
+            '</div>' +
+            '<div class="text-xl sm:text-2xl font-black tracking-tight">' + formatCurrency(weekRev) + '</div>' +
+            '<div class="text-[11px] text-blue-100">' + weekOrders + ' đơn hoàn tất • ' + weekCups + ' ly</div>' +
+          '</div>' +
+
+          '<div class="p-4 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 text-slate-950 shadow-sm space-y-1">' +
+            '<div class="flex items-center justify-between text-[11px] font-extrabold text-amber-950/80">' +
+              '<span>🗓️ DOANH THU THÁNG</span>' +
+              '<span>Tháng ' + selectedMonthStr.split('-').reverse().join('/') + '</span>' +
+            '</div>' +
+            '<div class="text-xl sm:text-2xl font-black tracking-tight">' + formatCurrency(monthRev) + '</div>' +
+            '<div class="text-[11px] font-bold text-amber-950/85">' + monthOrders + ' đơn hoàn tất • ' + monthCups + ' ly</div>' +
+          '</div>';
+      }
+
+      const weekRangeEl = document.getElementById('revenueWeekRangeLabel');
+      if (weekRangeEl) weekRangeEl.textContent = weekDays[0].shortDate + ' → ' + weekDays[6].shortDate;
+
+      const maxBarAmt = Math.max.apply(null, weekDays.map(function(w) { return w.amount; }).concat([1]));
+      const barsEl = document.getElementById('revenueWeeklyBars');
+      if (barsEl) {
+        barsEl.innerHTML = weekDays.map(function(w) {
+          const pct = w.amount > 0 ? Math.max(10, Math.round((w.amount / maxBarAmt) * 100)) : 4;
+          const isSelectedDay = w.dateStr === selectedDateStr;
+          return (
+            '<div class="flex flex-col items-center justify-end h-full gap-1">' +
+              '<span class="text-[9.5px] font-extrabold ' + (w.amount > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400') + '">' +
+                (w.amount > 0 ? Math.round(w.amount / 1000) + 'k' : '0') +
+              '</span>' +
+              '<div class="w-full max-w-[34px] rounded-t-lg transition-all ' +
+                (isSelectedDay ? 'bg-amber-500 ring-2 ring-amber-300' : (w.amount > 0 ? 'bg-emerald-500' : 'bg-slate-200 dark:bg-slate-700')) +
+                '" style="height:' + pct + '%" title="' + w.label + ' (' + w.shortDate + '): ' + formatCurrency(w.amount) + '"></div>' +
+              '<span class="text-[10px] font-extrabold ' + (isSelectedDay ? 'text-amber-600 dark:text-amber-400' : 'text-slate-600 dark:text-slate-300') + '">' + w.label + '</span>' +
+              '<span class="text-[9px] text-slate-400">' + w.shortDate + '</span>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      const breakdownEl = document.getElementById('revenueMonthBreakdown');
+      if (breakdownEl) {
+        const qrPct = monthRev > 0 ? Math.round((monthQrRev / monthRev) * 100) : 0;
+        const codPct = monthRev > 0 ? (100 - qrPct) : 0;
+        breakdownEl.innerHTML =
+          '<div class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between">' +
+            '<span class="font-semibold text-slate-600 dark:text-slate-300">📲 Chuyển khoản QR (' + qrPct + '%):</span>' +
+            '<span class="font-extrabold text-blue-600 dark:text-blue-400">' + formatCurrency(monthQrRev) + '</span>' +
+          '</div>' +
+          '<div class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between">' +
+            '<span class="font-semibold text-slate-600 dark:text-slate-300">💵 Tiền mặt COD (' + codPct + '%):</span>' +
+            '<span class="font-extrabold text-emerald-600 dark:text-emerald-400">' + formatCurrency(monthCodRev) + '</span>' +
+          '</div>' +
+          '<div class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between">' +
+            '<span class="font-semibold text-slate-600 dark:text-slate-300">❌ Đơn hủy trong tháng:</span>' +
+            '<span class="font-extrabold text-rose-600 dark:text-rose-400">' + monthCancelledCount + ' đơn</span>' +
+          '</div>';
+      }
+    }
+
+    function renderOrdersAdminView() {
+      const isAdmin = isAdminAuthenticated();
+      if (isAdmin) {
+        renderRevenueDashboard();
+      } else {
+        const revSec = document.getElementById('adminOnlyRevenueSection');
+        if (revSec) revSec.classList.add('hidden');
+      }
+
+      const pendingCount = state.orders.filter(function(o) { return o.status === 'pending'; }).length;
+      const pill = document.getElementById('pendingOrderPill');
+      if (pill) pill.textContent = pendingCount;
+
+      const container = document.getElementById('ordersAdminContainer');
+      const filterEl = document.getElementById('orderStatusFilter');
+      if (!container) return;
+
+      const filter = filterEl ? filterEl.value : 'all';
+      const list = state.orders.filter(function(o) {
+        if (filter === 'all') return true;
+        if (filter === 'cancelled_customer') return o.status === 'cancelled' && o.cancelledBy !== 'shop';
+        if (filter === 'cancelled_shop') return o.status === 'cancelled' && o.cancelledBy === 'shop';
+        return o.status === filter;
+      });
+
+      if (list.length === 0) {
+        container.innerHTML = '<div class="col-span-full py-10 text-center text-xs text-slate-400">Chưa có đơn hàng nào trong mục này.</div>';
+        return;
+      }
+
+      container.innerHTML = list.map(function(o) {
+        const isPending = o.status === 'pending';
+        const isCancelled = o.status === 'cancelled';
+        const itemsSummary = (o.items || []).map(function(i) {
+          const tops = (i.toppings || []).map(function(t) { return t.name; }).join(', ');
+          return i.qty + 'x ' + i.name + ' (Size ' + i.size + ', ' + i.ice + ', ' + i.sugar + (tops ? ' + ' + tops : '') + ')';
+        }).join(' • ');
+
+        const statusBadge = isCancelled
+          ? '<span class="px-2 py-0.5 rounded-full bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300 text-[10.5px] font-extrabold">' +
+              (o.cancelledBy === 'shop' ? '🏪 Shop đã hủy' : '✕ Khách đã hủy') +
+            '</span>'
+          : isPending
+            ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[10.5px] font-extrabold">⏳ Chờ giao</span>'
+            : '<span class="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 text-[10.5px] font-extrabold">✓ Đã giao</span>';
+
+        return (
+          '<div class="p-4 rounded-2xl border ' +
+          (isCancelled ? 'border-red-200/80 dark:border-red-900/60 bg-red-50/20 dark:bg-red-950/15' : (isPending ? 'border-amber-300/80 dark:border-amber-800/60 bg-amber-50/20 dark:bg-amber-950/15' : 'border-slate-200 dark:border-slate-800')) +
+          ' space-y-2.5">' +
+            '<div class="flex items-start justify-between gap-2">' +
+              '<div>' +
+                '<div class="flex items-center gap-1.5 flex-wrap">' +
+                  '<span class="text-xs font-extrabold text-slate-900 dark:text-white">' + o.customerName + ' • ' + o.customerPhone + '</span>' +
+                  (o.hasCustomerAccount
+                    ? '<span class="px-1.5 py-0.2 rounded-md bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 text-[10px] font-bold">Có TK (' + (o.addressMode === 'fixed' ? 'Cố định' : 'Linh hoạt') + ')</span>'
+                    : '<span class="px-1.5 py-0.2 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-500 text-[10px] font-semibold">Khách vãng lai</span>') +
+                '</div>' +
+                '<div class="text-[11px] text-slate-500 mt-0.5">📍 ' + o.customerAddress + '</div>' +
+              '</div>' +
+              '<div class="flex items-center gap-1.5 shrink-0">' +
+                statusBadge +
+                (isAdmin && !isPending
+                  ? '<button type="button" onclick="deleteSingleOrderByAdmin(\'' + o.id + '\')" title="Admin xóa đơn này khỏi lịch sử" class="w-6 h-6 rounded-lg bg-slate-100 hover:bg-red-100 dark:bg-slate-800 dark:hover:bg-red-950 text-slate-400 hover:text-red-600 text-[11px] font-extrabold flex items-center justify-center cursor-pointer">🗑️</button>'
+                  : '') +
+              '</div>' +
+            '</div>' +
+            '<div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 text-xs text-slate-700 dark:text-slate-200 leading-relaxed">' +
+              itemsSummary +
+            '</div>' +
+            (o.paymentMethod === 'qr'
+              ? '<div class="p-2.5 rounded-xl bg-blue-50/70 dark:bg-blue-950/35 border border-blue-200/80 dark:border-blue-800/70 space-y-1.5">' +
+                  '<div class="flex items-center justify-between text-[11px]">' +
+                    '<span class="font-extrabold text-blue-800 dark:text-blue-300">📲 Chuyển khoản QR • Lời nhắn SĐT: <span class="font-mono">' + (o.transferNote || o.customerPhone) + '</span></span>' +
+                    (o.transferBillImage ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[10px] font-extrabold">✓ Đã gửi Bill</span>' : '<span class="text-[10px] font-bold text-rose-600">Chưa có Bill</span>') +
+                  '</div>' +
+                  (o.transferBillImage
+                    ? '<div class="pt-1 flex justify-center bg-white dark:bg-slate-900 rounded-lg p-1.5 border border-slate-200 dark:border-slate-700">' +
+                        '<img src="' + o.transferBillImage + '" alt="Bill khách chuyển khoản" class="max-h-40 rounded-md object-contain" />' +
+                      '</div>'
+                    : '') +
+                '</div>'
+              : '') +
+            (isCancelled && o.cancelReason
+              ? '<div class="p-2.5 rounded-xl bg-red-100/80 dark:bg-red-950/50 text-xs text-red-800 dark:text-red-200 font-semibold">' +
+                  (o.cancelledBy === 'shop'
+                    ? ('🏪 Lý do shop hủy' + (o.cancelledByActor ? ' (' + o.cancelledByActor + ')' : '') + ': ' + o.cancelReason)
+                    : ('📝 Lý do khách hủy: ' + o.cancelReason)) +
+                '</div>'
+              : '') +
+            '<div class="flex items-center justify-between gap-2 pt-1">' +
+              '<div class="text-xs font-extrabold text-emerald-600">' + formatCurrency(o.totalAmount) + ' • +' + o.earnedPoints + 'đ (' + (o.paymentMethod === 'qr' ? 'QR' : 'COD') + ')</div>' +
+              (isPending
+                ? '<div class="flex items-center gap-1.5">' +
+                    '<button type="button" onclick="openShopCancelOrderModal(\'' + o.id + '\')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/70 text-rose-600 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-xs font-extrabold cursor-pointer">✕ Shop hủy</button>' +
+                    '<button type="button" onclick="completeOrderAndAwardPoints(\'' + o.id + '\')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">✓ Giao thành công</button>' +
+                  '</div>'
+                : '<span class="text-[11px] text-slate-400">' + (isCancelled ? (o.cancelledBy === 'shop' ? 'Quán đã hủy đơn' : 'Khách đã hủy đơn') : ('Hoàn tất' + (o.completedByActor ? ' (' + o.completedByActor + ')' : ''))) + '</span>') +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    function completeOrderAndAwardPoints(orderId) {
+      if (!canManageShopOrders()) return;
+      const order = state.orders.find(function(o) { return o.id === orderId; });
+      if (!order || order.status !== 'pending') return;
+
+      const staffAcc = getActiveStaffAccount();
+      const actorName = staffAcc ? ('NV ' + staffAcc.name) : ('Admin ' + (state.loggedInAdmin || ''));
+
+      order.status = 'completed';
+      order.completedByActor = actorName;
+      order.completedAt = new Date().toISOString();
+
+      if (staffAcc) {
+        staffAcc.activeShiftActionsCount = Number(staffAcc.activeShiftActionsCount || 0) + 1;
+        staffAcc.lastActivityAt = new Date().toISOString();
+      }
+
+      const phoneDigits = normalizePhone(order.customerPhone);
+      const member = state.members.find(function(m) { return normalizePhone(m.phone) === phoneDigits; });
+      if (member) {
+        member.points = Number(member.points || 0) + Number(order.earnedPoints || 0);
+      }
+
+      saveAppState();
+      renderOrdersAdminView();
+      renderCustomerOrdersView();
+      renderMemberLookupResult();
+      renderMemberTierBenefitsBoard();
+      if (isAdminAuthenticated()) renderAdminMembersView();
+      showToast(member ? ('Đã giao đơn & cộng +' + order.earnedPoints + ' điểm cho ' + member.fullName + '!') : 'Đã hoàn tất giao đơn hàng!', 'success');
+    }
+
+    function evaluateAntiFraudFlags(durationMs, actionsCount, startAtIso, lastActivityAtIso) {
       const flags = [];
-      const mins = durationMs / 60000;
-      if (mins < 5) {
-        flags.push('Ca quá ngắn (< 5 phút)');
+      const hours = durationMs / 3600000;
+      if (durationMs < 5 * 60000) {
+        flags.push('Ca siêu ngắn (< 5 phút) — kiểm tra thử đăng nhập');
       }
-      if (mins >= 30 && Number(actionsCount || 0) === 0) {
-        flags.push('Nghi treo máy: Online >= 30 phút nhưng 0 đơn xử lý');
+      if (hours >= 1.5 && actionsCount === 0) {
+        flags.push('Treo ca ' + formatWorkDurationCompact(durationMs) + ' nhưng 0 đơn xử lý');
       }
-      if (mins > 720) {
-        flags.push('Ca kéo dài bất thường (> 12 tiếng, nghi quên đăng xuất)');
+      if (hours > 12) {
+        flags.push('Ca kéo dài bất thường (> 12 tiếng) — nghi quên đăng xuất');
       }
-      if (lastActivityIso && startAtIso) {
-        const endRef = new Date(startAtIso).getTime() + durationMs;
-        const lastActTs = new Date(lastActivityIso).getTime();
-        if (!isNaN(lastActTs) && (endRef - lastActTs) > 45 * 60000 && mins >= 60) {
-          flags.push('Không tương tác > 45 phút trước khi đăng xuất');
+      if (lastActivityAtIso && startAtIso) {
+        const endTs = new Date(startAtIso).getTime() + durationMs;
+        const lastActTs = new Date(lastActivityAtIso).getTime();
+        const idleAfterLastActionMs = endTs - lastActTs;
+        if (actionsCount > 0 && idleAfterLastActionMs > 2 * 3600000) {
+          flags.push('Không thao tác ' + formatWorkDurationCompact(idleAfterLastActionMs) + ' cuối ca');
         }
       }
       return flags;
     }
 
-    function updateLiveStaffTimers() {
-      if (!isAdminAuthenticated()) return;
-      state.staffAccounts.forEach(function(st) {
-        const badgeEl = document.getElementById('staffLiveTimer_' + st.id);
-        if (badgeEl) {
-          if (st.isOnline && st.lastLoginAt) {
-            badgeEl.textContent = '⏱️ Đã online: ' + formatWorkDurationDetailed(getStaffActiveSessionMs(st));
-          } else {
-            badgeEl.textContent = '';
-          }
-        }
-      });
+    function getShiftEffectiveDate(session) {
+      const raw = session.endAt || session.startAt;
+      const dt = new Date(raw);
+      return isNaN(dt.getTime()) ? new Date() : dt;
+    }
+
+    function renderAdminStaffAccounts() {
+      const grid = document.getElementById('adminStaffAccountsGrid');
+      const summaryEl = document.getElementById('adminStaffOnlineSummary');
+      if (!grid) return;
+
+      const onlineCount = state.staffAccounts.filter(function(s) { return Boolean(s.isOnline); }).length;
+      if (summaryEl) {
+        summaryEl.textContent = onlineCount + '/' + state.staffAccounts.length + ' Nhân viên đang Online';
+      }
+
+      grid.innerHTML = state.staffAccounts.map(function(st) {
+        const isOnline = Boolean(st.isOnline);
+        const liveElapsedMs = (isOnline && st.lastLoginAt) ? Math.max(0, Date.now() - new Date(st.lastLoginAt).getTime()) : 0;
+        const liveActions = Number(st.activeShiftActionsCount || 0);
+        const statusText = isOnline
+          ? ('🟢 Đang Online (' + formatWorkDurationDetailed(liveElapsedMs) + ' • ' + liveActions + ' đơn đã xử lý)')
+          : ('⚫ Offline' + (st.lastSeenAt ? (' • ' + formatDurationSince(st.lastSeenAt)) : ' • Chưa đăng nhập'));
+
+        return (
+          '<div class="p-3.5 rounded-2xl border ' +
+          (isOnline ? 'border-emerald-300/90 dark:border-emerald-800 bg-emerald-50/35 dark:bg-emerald-950/20' : 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50') +
+          ' space-y-2.5">' +
+            '<div class="flex items-center justify-between gap-2">' +
+              '<div class="flex items-center gap-2">' +
+                '<span class="px-2 py-0.5 rounded-md bg-blue-600 text-white text-[10px] font-black">' + st.code + '</span>' +
+                '<span class="text-xs font-extrabold text-slate-900 dark:text-white">' + st.name + '</span>' +
+              '</div>' +
+              '<span class="text-[11px] font-extrabold ' + (isOnline ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400') + '">' + statusText + '</span>' +
+            '</div>' +
+            '<form onsubmit="saveStaffAccountConfig(event, \'' + st.id + '\')" class="grid grid-cols-1 sm:grid-cols-12 gap-2">' +
+              '<input id="staffNameInput_' + st.id + '" type="text" required value="' + (st.name || '').replace(/"/g, '&quot;') + '" placeholder="Tên đăng nhập NV..." class="sm:col-span-5 px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-900 dark:text-white" />' +
+              '<input id="staffPhoneInput_' + st.id + '" type="tel" required value="' + (st.phone || '') + '" placeholder="SĐT đăng nhập NV..." class="sm:col-span-4 px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono text-slate-900 dark:text-white" />' +
+              '<button type="submit" class="sm:col-span-3 py-1.5 px-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-extrabold cursor-pointer">Lưu NV</button>' +
+            '</form>' +
+          '</div>'
+        );
+      }).join('');
+
+      renderAdminStaffWorkHoursSummary();
+      renderAdminStaffShiftApprovalList();
     }
 
     function renderAdminStaffWorkHoursSummary() {
-      if (!isAdminAuthenticated()) return;
       const container = document.getElementById('adminStaffWorkHoursSummary');
       if (!container) return;
 
       const dateInput = document.getElementById('staffHoursDatePicker');
       const monthInput = document.getElementById('staffHoursMonthPicker');
       const now = new Date();
-      const todayKey = getLocalDateKey(now.toISOString());
-      const currentMonthKey = todayKey.slice(0, 7);
+      if (dateInput && !dateInput.value) dateInput.value = toLocalDateStr(now);
+      if (monthInput && !monthInput.value) monthInput.value = toLocalMonthStr(now);
 
-      if (dateInput && !dateInput.value) dateInput.value = todayKey;
-      if (monthInput && !monthInput.value) monthInput.value = currentMonthKey;
+      const selectedDateStr = dateInput ? dateInput.value : toLocalDateStr(now);
+      const selectedMonthStr = monthInput ? monthInput.value : toLocalMonthStr(now);
 
-      const selectedDateKey = (dateInput && dateInput.value) ? dateInput.value : todayKey;
-      const selectedMonthKey = (monthInput && monthInput.value) ? monthInput.value : currentMonthKey;
-
-      const refDate = new Date(selectedDateKey + 'T12:00:00');
-      const weekStart = getMondayOfWeek(isNaN(refDate.getTime()) ? now : refDate);
-      const weekEnd = new Date(weekStart);
-      weekEnd.setDate(weekStart.getDate() + 6);
-      weekEnd.setHours(23, 59, 59, 999);
+      const parts = selectedDateStr.split('-').map(Number);
+      const anchorDate = (parts.length === 3) ? new Date(parts[0], parts[1] - 1, parts[2]) : now;
+      const dayOfWeek = anchorDate.getDay();
+      const diffToMonday = dayOfWeek === 0 ? -6 : (1 - dayOfWeek);
+      const weekStart = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), anchorDate.getDate() + diffToMonday);
+      const weekDateSet = new Set();
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + i);
+        weekDateSet.add(toLocalDateStr(d));
+      }
 
       container.innerHTML = state.staffAccounts.map(function(st) {
-        const allSessions = Array.isArray(st.workSessions) ? st.workSessions : [];
-        const approvedSessions = allSessions.filter(function(s) {
-          return !s.status || s.status === 'approved';
-        });
-        const pendingCount = allSessions.filter(function(s) {
-          return s.status === 'pending';
-        }).length;
+        const sessions = Array.isArray(st.workSessions) ? st.workSessions : [];
+        let dayMs = 0, weekMs = 0, monthMs = 0;
+        let monthApprovedShifts = 0, monthApprovedOrders = 0;
 
-        let dayMs = 0;
-        let weekMs = 0;
-        let monthMs = 0;
-        let monthShifts = 0;
+        sessions.forEach(function(ws) {
+          if (ws.status !== 'approved') return;
+          const effDate = getShiftEffectiveDate(ws);
+          const sDateStr = toLocalDateStr(effDate);
+          const sMonthStr = toLocalMonthStr(effDate);
+          const dur = Number(ws.approvedDurationMs !== undefined ? ws.approvedDurationMs : (ws.durationMs || 0));
 
-        approvedSessions.forEach(function(s) {
-          const sDate = new Date(s.startAt);
-          if (isNaN(sDate.getTime())) return;
-          const dur = Math.max(0, Number(s.approvedDurationMs != null ? s.approvedDurationMs : (s.durationMs || 0)));
-          const dKey = getLocalDateKey(s.startAt);
-          const mKey = dKey.slice(0, 7);
-
-          if (dKey === selectedDateKey) {
-            dayMs += dur;
-          }
-          if (sDate >= weekStart && sDate <= weekEnd) {
-            weekMs += dur;
-          }
-          if (mKey === selectedMonthKey) {
+          if (sDateStr === selectedDateStr) dayMs += dur;
+          if (weekDateSet.has(sDateStr)) weekMs += dur;
+          if (sMonthStr === selectedMonthStr) {
             monthMs += dur;
-            monthShifts += 1;
+            monthApprovedShifts += 1;
+            monthApprovedOrders += Number(ws.actionsCount || 0);
           }
         });
 
         return (
-          '<div class="p-3.5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2.5">' +
-            '<div class="flex items-center justify-between gap-2 flex-wrap">' +
-              '<div class="flex items-center gap-2">' +
-                '<span class="px-2 py-0.5 rounded-md bg-blue-600 text-white text-[10px] font-extrabold">' + st.code + '</span>' +
+          '<div class="p-3.5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2.5">' +
+            '<div class="flex items-center justify-between">' +
+              '<div class="flex items-center gap-1.5">' +
+                '<span class="px-2 py-0.5 rounded-md bg-blue-600 text-white text-[10px] font-black">' + st.code + '</span>' +
                 '<span class="text-xs font-extrabold text-slate-900 dark:text-white">' + st.name + '</span>' +
               '</div>' +
-              '<div class="flex items-center gap-1.5">' +
-                (pendingCount > 0
-                  ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[10px] font-extrabold">' + pendingCount + ' ca chờ duyệt</span>'
-                  : '') +
-                '<span class="text-[10.5px] font-bold text-slate-500 dark:text-slate-400">' + monthShifts + ' ca đã duyệt</span>' +
-              '</div>' +
+              '<span class="text-[11px] font-bold text-slate-500">' + monthApprovedShifts + ' ca duyệt • ' + monthApprovedOrders + ' đơn</span>' +
             '</div>' +
             '<div class="grid grid-cols-3 gap-2 text-center">' +
-              '<div class="p-2 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200/80 dark:border-emerald-900/60">' +
-                '<div class="text-[10px] font-bold text-slate-500 uppercase">Ngày ' + selectedDateKey.slice(5).split('-').reverse().join('/') + '</div>' +
+              '<div class="p-2 rounded-xl bg-white dark:bg-slate-900 border border-emerald-200/80 dark:border-emerald-800/60">' +
+                '<div class="text-[10px] font-bold text-slate-400">📅 Ngày</div>' +
                 '<div class="text-xs font-black text-emerald-600 dark:text-emerald-400 mt-0.5">' + formatWorkDurationCompact(dayMs) + '</div>' +
               '</div>' +
-              '<div class="p-2 rounded-xl bg-white dark:bg-slate-900 border border-blue-200/80 dark:border-blue-900/60">' +
-                '<div class="text-[10px] font-bold text-slate-500 uppercase">Tuần (T2–CN)</div>' +
+              '<div class="p-2 rounded-xl bg-white dark:bg-slate-900 border border-blue-200/80 dark:border-blue-800/60">' +
+                '<div class="text-[10px] font-bold text-slate-400">📆 Tuần</div>' +
                 '<div class="text-xs font-black text-blue-600 dark:text-blue-400 mt-0.5">' + formatWorkDurationCompact(weekMs) + '</div>' +
               '</div>' +
-              '<div class="p-2 rounded-xl bg-white dark:bg-slate-900 border border-amber-200/80 dark:border-amber-900/60">' +
-                '<div class="text-[10px] font-bold text-slate-500 uppercase">Tháng ' + selectedMonthKey.slice(5) + '/' + selectedMonthKey.slice(0, 4) + '</div>' +
+              '<div class="p-2 rounded-xl bg-white dark:bg-slate-900 border border-amber-200/80 dark:border-amber-800/60">' +
+                '<div class="text-[10px] font-bold text-slate-400">🗓️ Tháng</div>' +
                 '<div class="text-xs font-black text-amber-600 dark:text-amber-400 mt-0.5">' + formatWorkDurationCompact(monthMs) + '</div>' +
               '</div>' +
             '</div>' +
@@ -4791,237 +4748,154 @@
     }
 
     function renderAdminStaffShiftApprovalList() {
-      if (!isAdminAuthenticated()) return;
-      const container = document.getElementById('adminStaffShiftApprovalList');
+      const listEl = document.getElementById('adminStaffShiftApprovalList');
       const badgeEl = document.getElementById('pendingStaffShiftsBadge');
-      const filterVal = document.getElementById('staffShiftStatusFilter')?.value || 'pending';
+      const filterEl = document.getElementById('staffShiftStatusFilter');
+      if (!listEl) return;
 
-      const flattened = [];
+      const allItems = [];
       state.staffAccounts.forEach(function(st) {
-        (st.workSessions || []).forEach(function(sess) {
-          flattened.push({
-            staff: st,
-            session: sess
-          });
+        (st.workSessions || []).forEach(function(ws) {
+          allItems.push({ staff: st, session: ws });
         });
       });
-
-      flattened.sort(function(a, b) {
+      allItems.sort(function(a, b) {
         return new Date(b.session.endAt || b.session.startAt).getTime() - new Date(a.session.endAt || a.session.startAt).getTime();
       });
 
-      const pendingTotal = flattened.filter(function(item) {
-        return item.session.status === 'pending';
-      }).length;
+      const pendingCount = allItems.filter(function(item) { return item.session.status === 'pending'; }).length;
+      if (badgeEl) badgeEl.textContent = pendingCount + ' ca chờ duyệt';
 
-      if (badgeEl) {
-        badgeEl.textContent = pendingTotal + ' ca chờ duyệt';
-      }
-      if (!container) return;
-
-      const filtered = flattened.filter(function(item) {
-        const stStatus = item.session.status || 'approved';
-        if (filterVal === 'all') return true;
-        return stStatus === filterVal;
+      const filter = filterEl ? filterEl.value : 'pending';
+      const filtered = allItems.filter(function(item) {
+        if (filter === 'all') return true;
+        return item.session.status === filter;
       });
 
       if (filtered.length === 0) {
-        container.innerHTML = '<div class="py-6 text-center rounded-2xl bg-slate-50/70 dark:bg-slate-800/40 border border-dashed border-slate-200 dark:border-slate-700 text-xs text-slate-400">Không có ca làm việc nào trong mục này.</div>';
+        listEl.innerHTML = '<div class="py-6 text-center text-xs text-slate-400 bg-slate-50/60 dark:bg-slate-800/40 rounded-2xl">Không có nhật ký ca làm việc nào trong mục này.</div>';
         return;
       }
 
-      container.innerHTML = filtered.map(function(entry) {
+      listEl.innerHTML = filtered.map(function(entry) {
         const st = entry.staff;
-        const s = entry.session;
-        const status = s.status || 'approved';
-        const isPending = status === 'pending';
-        const isApproved = status === 'approved';
+        const ws = entry.session;
+        const startDt = new Date(ws.startAt);
+        const endDt = new Date(ws.endAt);
+        const timeRangeStr =
+          String(startDt.getHours()).padStart(2, '0') + ':' + String(startDt.getMinutes()).padStart(2, '0') +
+          ' → ' +
+          String(endDt.getHours()).padStart(2, '0') + ':' + String(endDt.getMinutes()).padStart(2, '0') +
+          ' (' + String(endDt.getDate()).padStart(2, '0') + '/' + String(endDt.getMonth() + 1).padStart(2, '0') + '/' + endDt.getFullYear() + ')';
 
-        const recordedMs = Number(s.durationMs || 0);
-        const approvedMs = Number(s.approvedDurationMs != null ? s.approvedDurationMs : recordedMs);
-        const defaultMins = Math.max(0, Math.round(approvedMs / 60000));
-        const actionsCount = Number(s.actionsCount || 0);
+        const flags = Array.isArray(ws.fraudFlags) ? ws.fraudFlags : [];
+        const isPending = ws.status === 'pending';
+        const isApproved = ws.status === 'approved';
+        const defaultMinutes = Math.max(1, Math.round((ws.approvedDurationMs !== undefined ? ws.approvedDurationMs : ws.durationMs) / 60000));
 
-        const flags = Array.isArray(s.fraudFlags) && s.fraudFlags.length > 0
-          ? s.fraudFlags
-          : evaluateAntiFraudFlags(recordedMs, actionsCount, s.startAt, s.endAt);
-
-        const startStr = s.startAt ? new Date(s.startAt).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '--';
-        const endStr = s.endAt ? new Date(s.endAt).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '--';
-
-        const statusBadgeHtml = isPending
-          ? '<span class="px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[10.5px] font-extrabold">⏳ Chờ Admin duyệt</span>'
+        const statusBadge = isPending
+          ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[10px] font-extrabold">⏳ Chờ Admin duyệt</span>'
           : isApproved
-            ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 text-[10.5px] font-extrabold">✅ Đã duyệt (' + formatWorkDurationCompact(approvedMs) + ')</span>'
-            : '<span class="px-2.5 py-0.5 rounded-full bg-red-100 dark:bg-red-950 text-red-700 dark:text-red-300 text-[10.5px] font-extrabold">❌ Từ chối tính công</span>';
-
-        const fraudWarningHtml = flags.length > 0
-          ? '<div class="p-2 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800/80 text-[11px] text-rose-700 dark:text-rose-200 font-semibold flex items-start gap-1.5">' +
-              '<span>⚠️</span>' +
-              '<div><strong>Cảnh báo kiểm tra chống gian lận:</strong> ' + flags.join(' • ') + '</div>' +
-            '</div>'
-          : '<div class="text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold">✓ Phiên làm việc hợp lệ • Nhân viên đã xử lý ' + actionsCount + ' thao tác đơn trong ca</div>';
-
-        const actionControlsHtml = isPending
-          ? '<div class="pt-2 border-t border-slate-200/80 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2">' +
-              '<div class="flex items-center gap-1.5 text-xs">' +
-                '<span class="text-[11px] font-bold text-slate-600 dark:text-slate-300">Chốt số phút công:</span>' +
-                '<input id="adjustMins_' + st.id + '_' + s.id + '" type="number" min="0" max="1440" value="' + defaultMins + '" class="w-20 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-extrabold text-center text-slate-900 dark:text-white" />' +
-                '<span class="text-[11px] text-slate-400">phút</span>' +
-              '</div>' +
-              '<div class="flex items-center gap-1.5 flex-wrap">' +
-                '<button type="button" onclick="rejectStaffWorkSession(\'' + st.id + '\', \'' + s.id + '\')" class="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 dark:bg-red-950/70 text-red-600 dark:text-red-300 border border-red-200 dark:border-red-800 text-xs font-extrabold cursor-pointer">❌ Từ chối ca</button>' +
-                '<button type="button" onclick="adjustAndApproveStaffSession(\'' + st.id + '\', \'' + s.id + '\')" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-xs cursor-pointer">✅ Duyệt công</button>' +
-              '</div>' +
-            '</div>'
-          : '<div class="pt-1.5 border-t border-slate-200/70 dark:border-slate-700 flex items-center justify-between gap-2 text-[11px] text-slate-500">' +
-              '<span>' + (s.reviewedBy ? ('Duyệt bởi ' + s.reviewedBy + (s.reviewNote ? (' • ' + s.reviewNote) : '')) : 'Ca đã ghi nhận') + '</span>' +
-              '<button type="button" onclick="deleteStaffWorkSession(\'' + st.id + '\', \'' + s.id + '\')" class="text-red-500 hover:underline font-bold cursor-pointer">Xóa log</button>' +
-            '</div>';
+            ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[10px] font-extrabold">✅ Đã duyệt (' + formatWorkDurationCompact(ws.approvedDurationMs) + ')</span>'
+            : '<span class="px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 text-[10px] font-extrabold">❌ Đã từ chối</span>';
 
         return (
           '<div class="p-3.5 rounded-2xl border ' +
-            (isPending
-              ? (flags.length > 0 ? 'border-rose-300 dark:border-rose-800 bg-rose-50/20 dark:bg-rose-950/15' : 'border-amber-300 dark:border-amber-800 bg-amber-50/25 dark:bg-amber-950/15')
-              : 'border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/50') +
-            ' space-y-2">' +
+          (flags.length > 0 && isPending ? 'border-rose-300 dark:border-rose-800 bg-rose-50/30 dark:bg-rose-950/20' : 'border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/50') +
+          ' space-y-2">' +
             '<div class="flex flex-wrap items-center justify-between gap-2">' +
-              '<div class="flex items-center gap-2 flex-wrap">' +
-                '<span class="px-2 py-0.5 rounded-md bg-blue-600 text-white text-[10px] font-extrabold">' + st.code + '</span>' +
-                '<span class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">' + st.name + '</span>' +
-                '<span class="text-[11px] font-mono text-slate-500">(' + startStr + ' → ' + endStr + ')</span>' +
+              '<div class="flex items-center gap-2">' +
+                '<span class="px-2 py-0.5 rounded-md bg-blue-600 text-white text-[10px] font-black">' + st.code + '</span>' +
+                '<span class="text-xs font-extrabold text-slate-900 dark:text-white">' + st.name + '</span>' +
+                '<span class="text-[11px] font-mono text-slate-500">' + timeRangeStr + '</span>' +
               '</div>' +
-              statusBadgeHtml +
+              '<div class="flex items-center gap-1.5">' +
+                statusBadge +
+                '<button type="button" onclick="deleteStaffWorkSession(\'' + st.id + '\', \'' + ws.id + '\')" title="Xóa nhật ký ca này" class="w-6 h-6 rounded-lg bg-slate-100 hover:bg-red-100 dark:bg-slate-800 text-slate-400 hover:text-red-600 text-[11px] font-bold flex items-center justify-center cursor-pointer">🗑️</button>' +
+              '</div>' +
             '</div>' +
-            '<div class="flex flex-wrap items-center gap-3 text-xs text-slate-700 dark:text-slate-300">' +
-              '<span>⏱️ Thời gian online ghi nhận: <strong>' + formatWorkDurationDetailed(recordedMs) + '</strong></span>' +
-              '<span>📦 Đơn đã xử lý trong ca: <strong>' + actionsCount + ' đơn</strong></span>' +
+
+            '<div class="flex flex-wrap items-center gap-3 text-xs">' +
+              '<span>⏱️ Thời lượng trực: <strong class="text-slate-900 dark:text-white">' + formatWorkDurationDetailed(ws.durationMs) + '</strong></span>' +
+              '<span>🛵 Đơn xử lý trong ca: <strong class="text-emerald-600 dark:text-emerald-400">' + Number(ws.actionsCount || 0) + ' đơn</strong></span>' +
             '</div>' +
-            fraudWarningHtml +
-            actionControlsHtml +
+
+            (flags.length > 0
+              ? '<div class="p-2 rounded-xl bg-rose-100/80 dark:bg-rose-950/60 text-[11px] font-bold text-rose-800 dark:text-rose-200 space-y-0.5">' +
+                  flags.map(function(f) { return '<div>⚠️ Cảnh báo: ' + f + '</div>'; }).join('') +
+                '</div>'
+              : '<div class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">✓ Chỉ số hoạt động bình thường, không phát hiện dấu hiệu treo máy.</div>') +
+
+            (isPending
+              ? '<div class="pt-1.5 border-t border-slate-200/70 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">' +
+                  '<div class="flex items-center gap-1.5">' +
+                    '<span class="text-[11px] font-semibold text-slate-500">Chốt phút thực làm:</span>' +
+                    '<input id="adjustShiftMins_' + ws.id + '" type="number" min="1" max="1440" value="' + defaultMinutes + '" class="w-20 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-xs font-extrabold text-center text-slate-900 dark:text-white" />' +
+                    '<span class="text-[11px] text-slate-400">phút</span>' +
+                  '</div>' +
+                  '<div class="flex items-center gap-1.5">' +
+                    '<button type="button" onclick="rejectStaffWorkSession(\'' + st.id + '\', \'' + ws.id + '\')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/70 text-rose-600 dark:text-rose-300 border border-rose-200 dark:border-rose-800 text-[11px] font-extrabold cursor-pointer">✕ Từ chối (0đ)</button>' +
+                    '<button type="button" onclick="adjustAndApproveStaffSession(\'' + st.id + '\', \'' + ws.id + '\')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-extrabold cursor-pointer">✓ Duyệt & Cộng giờ</button>' +
+                  '</div>' +
+                '</div>'
+              : '') +
           '</div>'
         );
       }).join('');
     }
 
-    function approveStaffWorkSession(staffId, sessionId, customMinutes) {
+    function approveStaffWorkSession(staffId, sessionId) {
       if (!isAdminAuthenticated()) return;
       const st = state.staffAccounts.find(function(s) { return s.id === staffId; });
-      if (!st || !Array.isArray(st.workSessions)) return;
-      const sess = st.workSessions.find(function(item) { return item.id === sessionId; });
-      if (!sess) return;
-
-      const recordedMins = Math.max(0, Math.round(Number(sess.durationMs || 0) / 60000));
-      const finalMins = typeof customMinutes === 'number' && !isNaN(customMinutes)
-        ? Math.max(0, customMinutes)
-        : recordedMins;
-
-      sess.status = 'approved';
-      sess.approvedDurationMs = finalMins * 60000;
-      sess.reviewedBy = state.loggedInAdmin || 'Admin';
-      sess.reviewedAt = new Date().toISOString();
-      sess.reviewNote = finalMins !== recordedMins
-        ? ('Điều chỉnh từ ' + recordedMins + 'p thành ' + finalMins + 'p')
-        : 'Khớp giờ thực tế';
-
+      const ws = st ? (st.workSessions || []).find(function(w) { return w.id === sessionId; }) : null;
+      if (!ws) return;
+      ws.status = 'approved';
+      ws.approvedDurationMs = ws.durationMs;
+      ws.reviewedBy = state.loggedInAdmin || 'Admin';
+      ws.reviewedAt = new Date().toISOString();
       saveAppState();
-      renderAdminStaffWorkHoursSummary();
-      renderAdminStaffShiftApprovalList();
-      showToast('✅ Đã duyệt ' + formatWorkDurationCompact(sess.approvedDurationMs) + ' công cho ' + st.name + '!', 'success');
+      renderAdminStaffAccounts();
+      showToast('Đã duyệt công ca làm của ' + st.name + '!', 'success');
     }
 
     function adjustAndApproveStaffSession(staffId, sessionId) {
       if (!isAdminAuthenticated()) return;
-      const inp = document.getElementById('adjustMins_' + staffId + '_' + sessionId);
-      const minsVal = inp ? parseInt(inp.value, 10) : NaN;
-      approveStaffWorkSession(staffId, sessionId, minsVal);
+      const st = state.staffAccounts.find(function(s) { return s.id === staffId; });
+      const ws = st ? (st.workSessions || []).find(function(w) { return w.id === sessionId; }) : null;
+      if (!ws) return;
+      const inp = document.getElementById('adjustShiftMins_' + sessionId);
+      const mins = Math.max(1, Number(inp ? inp.value : 0) || Math.round(ws.durationMs / 60000));
+      ws.status = 'approved';
+      ws.approvedDurationMs = mins * 60000;
+      ws.reviewedBy = state.loggedInAdmin || 'Admin';
+      ws.reviewedAt = new Date().toISOString();
+      saveAppState();
+      renderAdminStaffAccounts();
+      showToast('Đã duyệt ' + formatWorkDurationCompact(ws.approvedDurationMs) + ' vào bảng công của ' + st.name + '!', 'success');
     }
 
     function rejectStaffWorkSession(staffId, sessionId) {
       if (!isAdminAuthenticated()) return;
       const st = state.staffAccounts.find(function(s) { return s.id === staffId; });
-      if (!st || !Array.isArray(st.workSessions)) return;
-      const sess = st.workSessions.find(function(item) { return item.id === sessionId; });
-      if (!sess) return;
-
-      sess.status = 'rejected';
-      sess.approvedDurationMs = 0;
-      sess.reviewedBy = state.loggedInAdmin || 'Admin';
-      sess.reviewedAt = new Date().toISOString();
-      sess.reviewNote = 'Từ chối tính công (nghi treo máy / không hợp lệ)';
-
+      const ws = st ? (st.workSessions || []).find(function(w) { return w.id === sessionId; }) : null;
+      if (!ws) return;
+      ws.status = 'rejected';
+      ws.approvedDurationMs = 0;
+      ws.reviewedBy = state.loggedInAdmin || 'Admin';
+      ws.reviewedAt = new Date().toISOString();
       saveAppState();
-      renderAdminStaffWorkHoursSummary();
-      renderAdminStaffShiftApprovalList();
-      showToast('Đã từ chối tính công ca làm việc của ' + st.name + '.', 'info');
+      renderAdminStaffAccounts();
+      showToast('Đã từ chối ca làm không hợp lệ của ' + st.name + '.', 'warning');
     }
 
     function deleteStaffWorkSession(staffId, sessionId) {
       if (!isAdminAuthenticated()) return;
       const st = state.staffAccounts.find(function(s) { return s.id === staffId; });
       if (!st || !Array.isArray(st.workSessions)) return;
-      st.workSessions = st.workSessions.filter(function(item) { return item.id !== sessionId; });
+      st.workSessions = st.workSessions.filter(function(w) { return w.id !== sessionId; });
       saveAppState();
-      renderAdminStaffWorkHoursSummary();
-      renderAdminStaffShiftApprovalList();
-      showToast('Đã xóa bản ghi ca làm việc.', 'info');
-    }
-
-    function renderAdminStaffAccountsGrid() {
-      if (!isAdminAuthenticated()) return;
-      const grid = document.getElementById('adminStaffAccountsGrid');
-      const summaryBadge = document.getElementById('adminStaffOnlineSummary');
-      const onlineCount = state.staffAccounts.filter(function(s) { return Boolean(s.isOnline); }).length;
-
-      if (summaryBadge) {
-        summaryBadge.textContent = onlineCount + '/' + state.staffAccounts.length + ' Online';
-      }
-      if (!grid) return;
-
-      grid.innerHTML = state.staffAccounts.map(function(st) {
-        const isOn = Boolean(st.isOnline);
-        const activeMs = getStaffActiveSessionMs(st);
-        const liveTimerHtml = isOn
-          ? '<span id="staffLiveTimer_' + st.id + '" class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10.5px] font-mono font-extrabold">⏱️ Đã online: ' + formatWorkDurationDetailed(activeMs) + '</span>'
-          : '';
-        const timeInfo = isOn
-          ? ('Vào ca lúc ' + new Date(st.lastLoginAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' • Đã xử lý ' + Number(st.activeShiftActionsCount || 0) + ' đơn')
-          : (st.lastSeenAt
-            ? ('Đăng xuất gần nhất: ' + new Date(st.lastSeenAt).toLocaleString('vi-VN'))
-            : 'Chưa ghi nhận lượt đăng nhập');
-
-        return (
-          '<form onsubmit="saveStaffAccountConfig(event, \'' + st.id + '\')" class="p-3.5 rounded-2xl border ' +
-            (isOn
-              ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50/40 dark:bg-emerald-950/20'
-              : 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/50') +
-            ' space-y-2.5">' +
-            '<div class="flex items-center justify-between gap-2 flex-wrap">' +
-              '<div class="flex items-center gap-1.5">' +
-                '<span class="px-2 py-0.5 rounded-md bg-blue-600 text-white text-[10px] font-extrabold">' + st.code + '</span>' +
-                liveTimerHtml +
-              '</div>' +
-              (isOn
-                ? '<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 text-[10.5px] font-extrabold"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>Đang Online</span>'
-                : '<span class="px-2.5 py-0.5 rounded-full bg-slate-200/80 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-[10.5px] font-bold">● Offline</span>') +
-            '</div>' +
-            '<div class="grid grid-cols-2 gap-2">' +
-              '<div>' +
-                '<label class="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-0.5">Tên nhân viên</label>' +
-                '<input id="staffName_' + st.id + '" type="text" required value="' + st.name + '" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold text-slate-900 dark:text-white" />' +
-              '</div>' +
-              '<div>' +
-                '<label class="block text-[10.5px] font-bold text-slate-600 dark:text-slate-300 mb-0.5">SĐT nhân viên</label>' +
-                '<input id="staffPhone_' + st.id + '" type="tel" required value="' + st.phone + '" class="w-full px-2.5 py-1.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono font-bold text-slate-900 dark:text-white" />' +
-              '</div>' +
-            '</div>' +
-            '<div class="flex items-center justify-between gap-2 pt-1">' +
-              '<span class="text-[10.5px] text-slate-500 dark:text-slate-400 truncate">' + timeInfo + '</span>' +
-              '<button type="submit" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-extrabold shrink-0 cursor-pointer">Lưu TK</button>' +
-            '</div>' +
-          '</form>'
-        );
-      }).join('');
+      renderAdminStaffAccounts();
+      showToast('Đã xóa nhật ký ca làm việc.', 'info');
     }
 
     function saveStaffAccountConfig(event, staffId) {
@@ -5030,153 +4904,198 @@
       const st = state.staffAccounts.find(function(s) { return s.id === staffId; });
       if (!st) return;
 
-      const newName = document.getElementById('staffName_' + staffId).value.trim();
-      const newPhone = document.getElementById('staffPhone_' + staffId).value.trim();
-      if (!newName || !newPhone) return;
+      const newName = document.getElementById('staffNameInput_' + staffId).value.trim();
+      const rawPhone = document.getElementById('staffPhoneInput_' + staffId).value.trim();
+      const phoneCheck = validateStrictZeroTenDigitPhone(rawPhone);
 
-      st.name = newName;
-      st.phone = newPhone;
-      saveAppState();
-      renderAdminStaffAccountsGrid();
-      renderAdminStaffWorkHoursSummary();
-      renderAdminStaffShiftApprovalList();
-      showToast('Đã cập nhật thông tin tài khoản ' + st.code + '!', 'success');
-    }
-
-    function renderAdminCustomerAccountsTable() {
-      if (!isAdminAuthenticated()) return;
-      const tbody = document.getElementById('adminCustomerAccountsTableBody');
-      const countBadge = document.getElementById('adminCustomerAccCount');
-      if (countBadge) countBadge.textContent = state.customerAccounts.length + ' TK';
-      if (!tbody) return;
-
-      if (state.customerAccounts.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-xs text-slate-400">Chưa có khách hàng nào tạo tài khoản đặt nước.</td></tr>';
+      if (!newName || newName.length < 2) {
+        showToast('Tên nhân viên phải có ít nhất 2 ký tự!', 'error');
+        return;
+      }
+      if (!phoneCheck.valid) {
+        showToast(phoneCheck.message, 'error');
         return;
       }
 
-      tbody.innerHTML = state.customerAccounts.map(function(acc) {
-        const accDigits = normalizePhone(acc.phone);
-        const customerOrders = state.orders.filter(function(o) {
-          return normalizePhone(o.customerPhone) === accDigits && o.status !== 'cancelled';
-        });
-        const latestOrderIso = customerOrders.length > 0 ? customerOrders[0].createdAt : acc.lastOrderAt;
-        const offlineText = formatDurationSince(latestOrderIso);
-        const addrLabel = acc.addressMode === 'fixed'
-          ? ('📍 Cố định: ' + (acc.fixedAddress || '(chưa nhập)'))
-          : '📍 Không cố định';
-
-        return (
-          '<tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">' +
-            '<td class="py-2.5 px-3.5 font-extrabold text-slate-900 dark:text-white">' + acc.name + '</td>' +
-            '<td class="py-2.5 px-3 font-mono text-slate-700 dark:text-slate-300">' + acc.phone + '</td>' +
-            '<td class="py-2.5 px-3 text-slate-600 dark:text-slate-300">' + addrLabel + '</td>' +
-            '<td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-semibold">⏱️ ' + offlineText + '</span></td>' +
-            '<td class="py-2.5 px-3.5 text-right"><button type="button" onclick="deleteCustomerAccountByAdmin(\'' + acc.id + '\')" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 dark:bg-red-950/70 text-red-600 dark:text-red-300 font-bold text-[11px] cursor-pointer">Xóa TK</button></td>' +
-          '</tr>'
+      const duplicateStaff = state.staffAccounts.some(function(other) {
+        return other.id !== staffId && (
+          normalizePhone(other.phone) === phoneCheck.canonicalPhone ||
+          (other.name || '').trim().toLowerCase() === newName.toLowerCase()
         );
-      }).join('');
+      });
+      if (duplicateStaff) {
+        showToast('Tên hoặc SĐT này đã trùng với nhân viên còn lại!', 'error');
+        return;
+      }
+
+      st.name = newName;
+      st.phone = phoneCheck.canonicalPhone;
+      saveAppState();
+      renderAdminStaffAccounts();
+      showToast('Đã cập nhật thông tin đăng nhập cho ' + st.code + '!', 'success');
+    }
+
+    function renderAdminMembersView() {
+      if (!isAdminAuthenticated()) return;
+      renderAdminStaffAccounts();
+
+      const pendingMembers = state.members.filter(function(m) { return m.status === 'pending'; }).length;
+      const pill = document.getElementById('pendingMemberPill');
+      if (pill) pill.textContent = pendingMembers;
+
+      const accCountEl = document.getElementById('adminCustomerAccCount');
+      if (accCountEl) accCountEl.textContent = state.customerAccounts.length + ' tài khoản';
+
+      const custBody = document.getElementById('adminCustomerAccountsTableBody');
+      if (custBody) {
+        if (state.customerAccounts.length === 0) {
+          custBody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-xs text-slate-400">Chưa có khách hàng nào tạo tài khoản.</td></tr>';
+        } else {
+          custBody.innerHTML = state.customerAccounts.map(function(acc) {
+            const isOnlineNow = state.currentCustomerAccountId === acc.id && Boolean(acc.isOnline);
+            const offDurationText = isOnlineNow
+              ? '<span class="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-extrabold"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>Đang Online</span>'
+              : '<span class="text-slate-600 dark:text-slate-300 font-semibold">⚫ ' + formatDurationSince(acc.lastOrderAt || acc.lastSeenAt || acc.createdAt) + '</span>';
+
+            return (
+              '<tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40">' +
+                '<td class="py-2.5 px-3.5 font-extrabold text-slate-900 dark:text-white">' + acc.name + '</td>' +
+                '<td class="py-2.5 px-3 font-mono text-slate-700 dark:text-slate-300">' + acc.phone + '</td>' +
+                '<td class="py-2.5 px-3 text-slate-600 dark:text-slate-300">' +
+                  (acc.addressMode === 'fixed'
+                    ? '<span class="font-bold text-blue-600 dark:text-blue-400">📍 Cố định:</span> ' + (acc.fixedAddress || '(Chưa nhập)')
+                    : '<span class="text-slate-500">Không cố định</span>') +
+                '</td>' +
+                '<td class="py-2.5 px-3">' + offDurationText + '</td>' +
+                '<td class="py-2.5 px-3.5 text-right">' +
+                  '<button type="button" onclick="deleteCustomerAccountByAdmin(\'' + acc.id + '\')" class="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 dark:bg-red-950/70 text-red-600 dark:text-red-300 font-bold text-[11px] cursor-pointer">🗑️ Xóa TK</button>' +
+                '</td>' +
+              '</tr>'
+            );
+          }).join('');
+        }
+      }
+
+      const listEl = document.getElementById('adminMembersList');
+      const selectEl = document.getElementById('giftVoucherMemberSelect');
+      if (listEl) {
+        if (state.members.length === 0) {
+          listEl.innerHTML = '<div class="col-span-full py-8 text-center text-xs text-slate-400">Chưa có khách hàng đăng ký thẻ thành viên.</div>';
+        } else {
+          listEl.innerHTML = state.members.map(function(m) {
+            const isApproved = m.status === 'approved';
+            const tier = getTierInfo(m.points);
+            return (
+              '<div class="p-3.5 rounded-2xl border ' + (isApproved ? 'border-slate-200 dark:border-slate-800' : 'border-amber-300 bg-amber-50/30 dark:bg-amber-950/15') + ' flex items-center justify-between gap-3">' +
+                '<div>' +
+                  '<div class="text-xs font-extrabold text-slate-900 dark:text-white">' + m.fullName + ' (' + m.phone + ')</div>' +
+                  '<div class="text-[11px] text-slate-500 mt-0.5">' + m.cardCode + ' • <strong>' + m.points + ' điểm</strong> • ' + tier.name + '</div>' +
+                '</div>' +
+                '<div class="flex items-center gap-1.5">' +
+                  (!isApproved
+                    ? '<button type="button" onclick="approveMemberCard(\'' + m.id + '\')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">✓ Duyệt thẻ</button>'
+                    : '<span class="px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-[10.5px] font-extrabold">Đã duyệt</span>') +
+                  '<button type="button" onclick="quickSelectMemberPhone(\'' + m.phone + '\')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold cursor-pointer">Xem</button>' +
+                '</div>' +
+              '</div>'
+            );
+          }).join('');
+        }
+      }
+
+      if (selectEl) {
+        const approvedList = state.members.filter(function(m) { return m.status === 'approved'; });
+        selectEl.innerHTML = '<option value="">-- Chọn thẻ thành viên đã duyệt --</option>' +
+          approvedList.map(function(m) {
+            return '<option value="' + m.id + '">' + m.fullName + ' - ' + m.phone + ' (' + m.points + 'đ)</option>';
+          }).join('');
+      }
+
+      const updAdminList = document.getElementById('adminUpdatesList');
+      if (updAdminList) {
+        updAdminList.innerHTML = state.shopUpdates.map(function(u, idx) {
+          return '<div class="flex items-center justify-between gap-2 text-xs p-2 rounded-xl bg-slate-50 dark:bg-slate-800">' +
+            '<span class="truncate font-semibold">' + u.badge + ': ' + u.title + '</span>' +
+            '<button type="button" onclick="deleteShopUpdate(' + idx + ')" class="text-red-500 font-bold shrink-0 cursor-pointer">✕</button>' +
+          '</div>';
+        }).join('');
+      }
+
+      renderAdminTierPerksEditor();
     }
 
     function deleteCustomerAccountByAdmin(accountId) {
       if (!isAdminAuthenticated()) return;
-      state.customerAccounts = state.customerAccounts.filter(function(c) { return c.id !== accountId; });
+      const idx = state.customerAccounts.findIndex(function(c) { return c.id === accountId; });
+      if (idx < 0) return;
+      const removed = state.customerAccounts[idx];
+      state.customerAccounts.splice(idx, 1);
       if (state.currentCustomerAccountId === accountId) {
         state.currentCustomerAccountId = null;
+        try { localStorage.removeItem(CUSTOMER_SESSION_KEY); } catch (e) {}
+        updateHeaderAccountUI();
       }
       saveAppState();
-      renderAdminCustomerAccountsTable();
-      showToast('Đã xóa tài khoản khách hàng.', 'info');
+      renderAdminMembersView();
+      showToast('Đã xóa tài khoản khách "' + removed.name + '" (' + removed.phone + ').', 'info');
     }
 
-    function approveMemberCard(memberId) {
-      if (!isAdminAuthenticated()) return;
-      const member = state.members.find(function(m) { return m.id === memberId; });
-      if (!member || member.status === 'approved') return;
+    function renderAdminTierPerksEditor() {
+      const grid = document.getElementById('adminTierPerksGrid');
+      if (!grid) return;
 
-      member.status = 'approved';
-      saveAppState();
-      renderAdminMembersView();
-      renderMemberRegistrationCard();
-      renderMemberLookupResult();
-      renderMemberTierBenefitsBoard();
-      showToast('Đã duyệt thẻ thành viên cho ' + member.name + '!', 'success');
-    }
+      grid.innerHTML = TIER_DEFINITIONS.map(function(def) {
+        const perks = (state.tierPerks && Array.isArray(state.tierPerks[def.key])) ? state.tierPerks[def.key] : [];
+        return (
+          '<div class="rounded-2xl border ' + def.cardBorder + ' bg-slate-50/70 dark:bg-slate-800/50 overflow-hidden flex flex-col justify-between">' +
+            '<div class="px-3.5 py-2.5 bg-gradient-to-r ' + def.gradient + ' text-white flex items-center justify-between">' +
+              '<span class="text-xs font-black">' + def.badge + '</span>' +
+              '<span class="text-[10.5px] font-bold bg-black/20 px-2 py-0.5 rounded-full">' + def.rangeLabel + '</span>' +
+            '</div>' +
+            '<div class="p-3 space-y-1.5 flex-1">' +
+              (perks.length === 0
+                ? '<p class="text-[11px] text-slate-400 italic">Chưa có ưu đãi nào được thiết lập.</p>'
+                : perks.map(function(p, idx) {
+                    const isEditingThis = state.editingTierPerk &&
+                      state.editingTierPerk.tierKey === def.key &&
+                      state.editingTierPerk.index === idx;
 
-    function handleAdminGiftVoucher(event) {
-      event.preventDefault();
-      if (!isAdminAuthenticated()) return;
-      const memberId = document.getElementById('giftVoucherMemberSelect').value;
-      const code = document.getElementById('giftVoucherCode').value.trim().toUpperCase();
-      const amount = Math.max(1000, parseInt(document.getElementById('giftVoucherAmount').value, 10) || 15000);
-      const title = document.getElementById('giftVoucherTitle').value.trim();
-      const minOrder = Math.max(0, parseInt(document.getElementById('giftVoucherMinOrder').value, 10) || 0);
+                    if (isEditingThis) {
+                      return (
+                        '<div class="p-2 rounded-xl bg-amber-50 dark:bg-slate-900 border-2 border-amber-400 space-y-1.5 text-xs">' +
+                          '<input id="editTierPerkInput_' + def.key + '_' + idx + '" type="text" value="' + String(p).replace(/"/g, '&quot;') + '" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500" />' +
+                          '<div class="flex items-center justify-end gap-1.5">' +
+                            '<button type="button" onclick="cancelEditTierPerk()" class="px-2 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[10.5px] font-bold cursor-pointer">Hủy</button>' +
+                            '<button type="button" onclick="saveEditedTierPerk(\'' + def.key + '\', ' + idx + ')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10.5px] font-extrabold cursor-pointer">💾 Lưu</button>' +
+                          '</div>' +
+                        '</div>'
+                      );
+                    }
 
-      const member = state.members.find(function(m) { return m.id === memberId; });
-      if (!member) {
-        showToast('Vui lòng chọn thành viên!', 'error');
-        return;
-      }
-
-      member.vouchers = member.vouchers || [];
-      member.vouchers.unshift({
-        id: 'v_' + Date.now(),
-        code: code,
-        title: title,
-        amount: amount,
-        minOrder: minOrder,
-        used: false
-      });
-
-      saveAppState();
-      renderAdminMembersView();
-      renderMemberLookupResult();
-      showToast('Đã tặng voucher ' + code + ' cho ' + member.name + '!', 'success');
-    }
-
-    function handleAdminAddUpdate(event) {
-      event.preventDefault();
-      if (!isAdminAuthenticated()) return;
-      const badge = document.getElementById('newUpdateBadge').value.trim().toUpperCase();
-      const title = document.getElementById('newUpdateTitle').value.trim();
-      const content = document.getElementById('newUpdateContent').value.trim();
-      if (!title || !content) return;
-
-      state.shopUpdates.unshift({
-        id: 'upd_' + Date.now(),
-        badge: badge || 'MỚI',
-        title: title,
-        content: content,
-        createdAt: 'Vừa xong'
-      });
-
-      document.getElementById('newUpdateTitle').value = '';
-      document.getElementById('newUpdateContent').value = '';
-      saveAppState();
-      renderAdminMembersView();
-      renderMemberLookupResult();
-      showToast('Đã đăng cập nhật mới cho thành viên!', 'success');
-    }
-
-    function deleteShopUpdate(updateId) {
-      if (!isAdminAuthenticated()) return;
-      state.shopUpdates = state.shopUpdates.filter(function(u) { return u.id !== updateId; });
-      saveAppState();
-      renderAdminMembersView();
-      renderMemberLookupResult();
+                    return '<div class="flex items-start justify-between gap-2 p-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 text-xs">' +
+                      '<span class="text-slate-700 dark:text-slate-200 leading-snug flex-1">• ' + p + '</span>' +
+                      '<div class="flex items-center gap-1 shrink-0">' +
+                        '<button type="button" onclick="startEditTierPerk(\'' + def.key + '\', ' + idx + ')" title="Chỉnh sửa nhanh nội dung" class="px-2 py-0.5 rounded-md bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/70 text-blue-600 dark:text-blue-300 font-bold text-[10.5px] cursor-pointer">✏️ Sửa</button>' +
+                        '<button type="button" onclick="removeTierPerk(\'' + def.key + '\', ' + idx + ')" title="Xóa ưu đãi" class="px-1.5 py-0.5 rounded-md bg-red-50 hover:bg-red-100 dark:bg-red-950/70 text-red-500 font-bold text-[10.5px] cursor-pointer">✕</button>' +
+                      '</div>' +
+                    '</div>';
+                  }).join('')
+              ) +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
     }
 
     function startEditTierPerk(tierKey, index) {
       if (!isAdminAuthenticated()) return;
       state.editingTierPerk = { tierKey: tierKey, index: index };
       renderAdminTierPerksEditor();
-      setTimeout(function() {
-        const inp = document.getElementById('editTierPerkInput_' + tierKey + '_' + index);
-        if (inp) {
-          inp.focus();
-          inp.select();
-        }
-      }, 20);
+      const inp = document.getElementById('editTierPerkInput_' + tierKey + '_' + index);
+      if (inp) {
+        inp.focus();
+        inp.select();
+      }
     }
 
     function cancelEditTierPerk() {
@@ -5186,154 +5105,182 @@
 
     function saveEditedTierPerk(tierKey, index) {
       if (!isAdminAuthenticated()) return;
-      if (!state.tierPerks || !Array.isArray(state.tierPerks[tierKey])) return;
       const inp = document.getElementById('editTierPerkInput_' + tierKey + '_' + index);
-      const updatedText = (inp ? inp.value : '').trim();
-      if (!updatedText) {
-        showToast('Nội dung ưu đãi không được để trống!', 'warning');
+      const updatedVal = (inp ? inp.value : '').trim();
+      if (!updatedVal) {
+        showToast('Nội dung ưu đãi không được để trống!', 'error');
         return;
       }
-
-      state.tierPerks[tierKey][index] = updatedText;
+      if (!Array.isArray(state.tierPerks[tierKey]) || state.tierPerks[tierKey][index] === undefined) return;
+      state.tierPerks[tierKey][index] = updatedVal;
       state.editingTierPerk = null;
       saveAppState();
       renderAdminTierPerksEditor();
-      renderMemberLookupResult();
       renderMemberTierBenefitsBoard();
-      showToast('Đã cập nhật nội dung ưu đãi!', 'success');
-    }
-
-    function renderAdminTierPerksEditor() {
-      if (!isAdminAuthenticated()) return;
-      const grid = document.getElementById('adminTierPerksGrid');
-      if (!grid) return;
-
-      grid.innerHTML = TIER_DEFINITIONS.map(function(def) {
-        const perks = (state.tierPerks && Array.isArray(state.tierPerks[def.key])) ? state.tierPerks[def.key] : [];
-        const itemsHtml = perks.length > 0
-          ? perks.map(function(p, idx) {
-              const isEditing = state.editingTierPerk &&
-                state.editingTierPerk.tierKey === def.key &&
-                state.editingTierPerk.index === idx;
-
-              if (isEditing) {
-                const safeValue = String(p).replace(/"/g, '&quot;');
-                return (
-                  '<li class="p-2 rounded-xl bg-amber-50/90 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 space-y-1.5">' +
-                    '<input id="editTierPerkInput_' + def.key + '_' + idx + '" type="text" value="' + safeValue + '" onkeydown="if(event.key===\'Enter\'){event.preventDefault();saveEditedTierPerk(\'' + def.key + '\',' + idx + ');}else if(event.key===\'Escape\'){cancelEditTierPerk();}" class="w-full px-2.5 py-1.5 rounded-lg border border-amber-400 dark:border-amber-600 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-900 dark:text-white focus:outline-none" />' +
-                    '<div class="flex items-center justify-end gap-1.5">' +
-                      '<button type="button" onclick="cancelEditTierPerk()" class="px-2 py-1 rounded-md bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[10.5px] font-bold cursor-pointer">Hủy</button>' +
-                      '<button type="button" onclick="saveEditedTierPerk(\'' + def.key + '\', ' + idx + ')" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[10.5px] font-extrabold cursor-pointer">💾 Lưu</button>' +
-                    '</div>' +
-                  '</li>'
-                );
-              }
-
-              return (
-                '<li class="flex items-start justify-between gap-2 text-xs p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700">' +
-                  '<span class="text-slate-800 dark:text-slate-200 flex-1">✓ ' + p + '</span>' +
-                  '<div class="flex items-center gap-2 shrink-0">' +
-                    '<button type="button" onclick="startEditTierPerk(\'' + def.key + '\', ' + idx + ')" class="text-blue-600 dark:text-blue-400 hover:underline text-[11px] font-bold cursor-pointer">Sửa</button>' +
-                    '<button type="button" onclick="removeTierPerk(\'' + def.key + '\', ' + idx + ')" class="text-red-500 hover:underline text-[11px] font-bold cursor-pointer">Xóa</button>' +
-                  '</div>' +
-                '</li>'
-              );
-            }).join('')
-          : '<li class="text-[11px] text-slate-400 italic py-1">Chưa có ưu đãi nào cho hạng này.</li>';
-
-        return (
-          '<div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2.5">' +
-            '<div class="flex items-center justify-between gap-2">' +
-              '<span class="px-2 py-0.5 rounded-md bg-gradient-to-r ' + def.gradient + ' text-white text-[10px] font-extrabold">' + def.badge + '</span>' +
-              '<span class="text-[11px] font-bold text-slate-500 dark:text-slate-400">' + def.rangeLabel + '</span>' +
-            '</div>' +
-            '<ul class="space-y-1.5">' + itemsHtml + '</ul>' +
-          '</div>'
-        );
-      }).join('');
+      renderMemberLookupResult();
+      showToast('Đã cập nhật nội dung ưu đãi thành công!', 'success');
     }
 
     function handleAddTierPerk(event) {
       event.preventDefault();
       if (!isAdminAuthenticated()) return;
       const tierKey = document.getElementById('adminTierSelect').value;
-      const perkInput = document.getElementById('adminTierPerkInput');
-      const perkText = (perkInput ? perkInput.value : '').trim();
-      if (!tierKey || !perkText) return;
+      const text = document.getElementById('adminTierPerkInput').value.trim();
+      if (!tierKey || !text) return;
 
-      state.tierPerks = state.tierPerks || {};
-      state.tierPerks[tierKey] = state.tierPerks[tierKey] || [];
-      state.tierPerks[tierKey].push(perkText);
-      state.editingTierPerk = null;
-
+      if (!Array.isArray(state.tierPerks[tierKey])) {
+        state.tierPerks[tierKey] = [];
+      }
+      state.tierPerks[tierKey].push(text);
+      document.getElementById('adminTierPerkInput').value = '';
       saveAppState();
-      if (perkInput) perkInput.value = '';
       renderAdminTierPerksEditor();
-      renderMemberLookupResult();
       renderMemberTierBenefitsBoard();
-      showToast('Đã thêm ưu đãi mới cho hạng thẻ!', 'success');
+      renderMemberLookupResult();
+      showToast('Đã thêm ưu đãi mới cho thứ hạng thành viên!', 'success');
     }
 
     function removeTierPerk(tierKey, index) {
       if (!isAdminAuthenticated()) return;
-      if (!state.tierPerks || !Array.isArray(state.tierPerks[tierKey])) return;
+      if (!Array.isArray(state.tierPerks[tierKey])) return;
       state.tierPerks[tierKey].splice(index, 1);
-      if (state.editingTierPerk && state.editingTierPerk.tierKey === tierKey && state.editingTierPerk.index === index) {
-        state.editingTierPerk = null;
-      }
       saveAppState();
       renderAdminTierPerksEditor();
-      renderMemberLookupResult();
       renderMemberTierBenefitsBoard();
+      renderMemberLookupResult();
       showToast('Đã xóa ưu đãi khỏi hạng thẻ.', 'info');
+    }
+
+    function approveMemberCard(memberId) {
+      if (!isAdminAuthenticated()) return;
+      const m = state.members.find(function(mem) { return mem.id === memberId; });
+      if (!m) return;
+      m.status = 'approved';
+      saveAppState();
+      renderAdminMembersView();
+      renderMemberLookupResult();
+      showToast('Đã duyệt thẻ thành viên cho ' + m.fullName + '!', 'success');
+    }
+
+    function quickSelectMemberPhone(phone) {
+      state.lookupPhone = phone;
+      const inp = document.getElementById('memberLookupPhoneInput');
+      if (inp) inp.value = phone;
+      switchMainView('member');
+    }
+
+    function handleAdminGiftVoucher(event) {
+      event.preventDefault();
+      if (!isAdminAuthenticated()) return;
+      const memberId = document.getElementById('giftVoucherMemberSelect').value;
+      const code = document.getElementById('giftVoucherCode').value.trim().toUpperCase();
+      const amount = Number(document.getElementById('giftVoucherAmount').value || 0);
+      const title = document.getElementById('giftVoucherTitle').value.trim();
+      const minOrder = Number(document.getElementById('giftVoucherMinOrder').value || 0);
+
+      const m = state.members.find(function(mem) { return mem.id === memberId && mem.status === 'approved'; });
+      if (!m || !code || amount <= 0) {
+        showToast('Vui lòng chọn thành viên đã duyệt và nhập đủ thông tin!', 'error');
+        return;
+      }
+
+      m.vouchers = Array.isArray(m.vouchers) ? m.vouchers : [];
+      m.vouchers.unshift({
+        id: 'vc_' + Date.now(),
+        code: code,
+        title: title,
+        amount: amount,
+        minOrder: minOrder,
+        used: false
+      });
+
+      saveAppState();
+      event.target.reset();
+      renderMemberLookupResult();
+      showToast('Đã gửi voucher ' + code + ' vào ví của ' + m.fullName + '!', 'success');
+    }
+
+    function handleAdminAddUpdate(event) {
+      event.preventDefault();
+      if (!isAdminAuthenticated()) return;
+      const badge = document.getElementById('newUpdateBadge').value.trim().toUpperCase() || 'MỚI';
+      const title = document.getElementById('newUpdateTitle').value.trim();
+      const content = document.getElementById('newUpdateContent').value.trim();
+      if (!title || !content) return;
+
+      state.shopUpdates.unshift({
+        id: 'upd_' + Date.now(),
+        badge: badge,
+        title: title,
+        content: content,
+        createdAt: 'Vừa cập nhật'
+      });
+
+      saveAppState();
+      event.target.reset();
+      document.getElementById('newUpdateBadge').value = 'MỚI';
+      renderAdminMembersView();
+      renderMemberTierBenefitsBoard();
+      showToast('Đã đăng tin cập nhật mới!', 'success');
+    }
+
+    function deleteShopUpdate(idx) {
+      if (!isAdminAuthenticated()) return;
+      state.shopUpdates.splice(idx, 1);
+      saveAppState();
+      renderAdminMembersView();
+      renderMemberTierBenefitsBoard();
     }
 
     function syncShopSettingsUI() {
       const s = state.shopSettings;
-      document.getElementById('headerShopName').textContent = s.shopName || 'Drink K - O Tea';
-      document.title = s.shopName || 'Drink K - O Tea';
+      const headerName = document.getElementById('headerShopName');
+      if (headerName) headerName.textContent = s.shopName;
+
+      if (isAdminAuthenticated()) {
+        const shopInp = document.getElementById('adminShopName');
+        const bankInp = document.getElementById('adminBankName');
+        const accInp = document.getElementById('adminAccountNumber');
+        const holderInp = document.getElementById('adminAccountHolder');
+        const qrBox = document.getElementById('adminQrPreviewBox');
+        if (shopInp) shopInp.value = s.shopName;
+        if (bankInp) bankInp.value = s.bankName;
+        if (accInp) accInp.value = s.accountNumber;
+        if (holderInp) holderInp.value = s.accountHolder;
+        if (qrBox) qrBox.innerHTML = renderQrVisualHtml(s);
+      }
+    }
+
+    function saveShopSettings(event) {
+      event.preventDefault();
       if (!isAdminAuthenticated()) return;
-      document.getElementById('adminShopName').value = s.shopName || '';
-      document.getElementById('adminBankName').value = s.bankName || '';
-      document.getElementById('adminAccountNumber').value = s.accountNumber || '';
-      document.getElementById('adminAccountHolder').value = s.accountHolder || '';
-      document.getElementById('adminQrPreviewBox').innerHTML = renderQrVisualHtml(s);
+      state.shopSettings.shopName = document.getElementById('adminShopName').value.trim() || 'Drink K - O Tea';
+      state.shopSettings.bankName = document.getElementById('adminBankName').value.trim();
+      state.shopSettings.accountNumber = document.getElementById('adminAccountNumber').value.trim();
+      state.shopSettings.accountHolder = document.getElementById('adminAccountHolder').value.trim().toUpperCase();
+      saveAppState();
+      syncShopSettingsUI();
+      showToast('Đã lưu thông tin quán & QR!', 'success');
     }
 
     function handleQrFileUpload(event) {
       if (!isAdminAuthenticated()) return;
       const file = event.target.files?.[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        state.shopSettings.qrImageData = e.target.result;
+      compressUploadedImage(file, 450, function(dataUrl) {
+        state.shopSettings.qrImageData = dataUrl;
+        saveAppState();
         syncShopSettingsUI();
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function saveShopSettings(event) {
-      event.preventDefault();
-      if (!isAdminAuthenticated()) return;
-      state.shopSettings = {
-        shopName: document.getElementById('adminShopName').value.trim() || 'Drink K - O Tea',
-        bankName: document.getElementById('adminBankName').value.trim(),
-        accountNumber: document.getElementById('adminAccountNumber').value.trim(),
-        accountHolder: document.getElementById('adminAccountHolder').value.trim().toUpperCase(),
-        qrImageData: state.shopSettings.qrImageData || ''
-      };
-      saveAppState();
-      syncShopSettingsUI();
-      showToast('Đã lưu thông tin quán & QR!', 'success');
+        showToast('Đã cập nhật ảnh mã QR!', 'success');
+      });
     }
 
     function toggleAddDrinkForm() {
       if (!isAdminAuthenticated()) return;
-      const form = document.getElementById('addDrinkForm');
-      if (form) form.classList.toggle('hidden');
       state.pendingNewDrinkImage = '';
       const lbl = document.getElementById('newDrinkImageLabel');
       if (lbl) lbl.textContent = '📷 Chọn ảnh thực tế';
+      document.getElementById('addDrinkForm').classList.toggle('hidden');
     }
 
     function handleNewDrinkImageUpload(event) {
@@ -5343,12 +5290,12 @@
       compressUploadedImage(file, 480, function(dataUrl) {
         state.pendingNewDrinkImage = dataUrl;
         const lbl = document.getElementById('newDrinkImageLabel');
-        if (lbl) lbl.textContent = '✓ Đã chọn ảnh';
+        if (lbl) lbl.textContent = '✓ Đã chọn ảnh thực tế';
         showToast('Đã tải ảnh thực tế cho món mới!', 'success');
       });
     }
 
-    function handleExistingDrinkImageUpload(drinkId, event) {
+    function handleExistingDrinkImageUpload(event, drinkId) {
       if (!isAdminAuthenticated()) return;
       const file = event.target.files?.[0];
       if (!file) return;
@@ -5363,7 +5310,7 @@
       });
     }
 
-    function clearExistingDrinkImage(drinkId) {
+    function removeExistingDrinkImage(drinkId) {
       if (!isAdminAuthenticated()) return;
       const drink = state.menuItems.find(function(d) { return d.id === drinkId; });
       if (!drink) return;
@@ -5371,7 +5318,7 @@
       saveAppState();
       renderCustomerMenu();
       renderAdminDrinksTable();
-      showToast('Đã gỡ ảnh thực tế của món.', 'info');
+      showToast('Đã gỡ ảnh thực tế của "' + drink.name + '".', 'info');
     }
 
     function createNewDrinkItem(event) {
@@ -5379,16 +5326,17 @@
       if (!isAdminAuthenticated()) return;
       const name = document.getElementById('newDrinkName').value.trim();
       const category = document.getElementById('newDrinkCategory').value;
-      const basePrice = Math.max(1000, parseInt(document.getElementById('newDrinkPrice').value, 10) || 25000);
+      const basePrice = Number(document.getElementById('newDrinkPrice').value || 0);
       const icon = document.getElementById('newDrinkIcon').value;
-      const sizeL = Math.max(0, parseInt(document.getElementById('newDrinkSizeL').value, 10) || 0);
-      const sizeXL = Math.max(0, parseInt(document.getElementById('newDrinkSizeXL').value, 10) || 0);
+      const sizeL = Number(document.getElementById('newDrinkSizeL').value || 0);
+      const sizeXL = Number(document.getElementById('newDrinkSizeXL').value || 0);
       const description = document.getElementById('newDrinkDesc').value.trim();
       const detailStory = (document.getElementById('newDrinkDetailStory')?.value || '').trim();
-      const highlightsRaw = (document.getElementById('newDrinkHighlights')?.value || '');
-      const highlights = highlightsRaw.split(',').map(function(s) { return s.trim(); }).filter(Boolean);
+      const rawHighlights = document.getElementById('newDrinkHighlights')?.value || '';
+      const highlights = rawHighlights.split(',').map(function(s) { return s.trim(); }).filter(Boolean);
 
-      state.menuItems.push({
+      if (!name || basePrice <= 0) return;
+      state.menuItems.unshift({
         id: 'drink_' + Date.now(),
         name: name,
         category: category,
@@ -5397,15 +5345,15 @@
         isOutOfStock: false,
         icon: icon,
         imageUrl: state.pendingNewDrinkImage || '',
-        description: description || 'Pha chế tươi mới mỗi ngày.',
-        detailStory: detailStory || description || 'Pha chế tươi mới mỗi ngày từ nguyên liệu chọn lọc tại Drink K - O Tea.',
+        description: description || 'Thức uống pha chế tươi mới.',
+        detailStory: detailStory || description || 'Thức uống được pha chế tươi mới mỗi ngày từ nguyên liệu chọn lọc.',
         highlights: highlights
       });
 
       state.pendingNewDrinkImage = '';
-      document.getElementById('addDrinkForm').reset();
-      toggleAddDrinkForm();
       saveAppState();
+      event.target.reset();
+      toggleAddDrinkForm();
       renderCustomerMenu();
       renderAdminDrinksTable();
       showToast('Đã thêm món "' + name + '"!', 'success');
@@ -5415,61 +5363,52 @@
       if (!isAdminAuthenticated()) return;
       const tbody = document.getElementById('adminDrinksTableBody');
       if (!tbody) return;
-      tbody.innerHTML = state.menuItems.map(function(item) {
-        const sizeL = Number((item.sizePrices && item.sizePrices.L) || 0);
-        const sizeXL = Number((item.sizePrices && item.sizePrices.XL) || 0);
-        const hasImg = Boolean(item.imageUrl);
+
+      tbody.innerHTML = state.menuItems.map(function(d) {
         return (
-          '<tr>' +
+          '<tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">' +
             '<td class="py-2.5 px-3.5">' +
               '<div class="flex items-center gap-2.5">' +
                 '<div class="w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0 overflow-hidden">' +
-                  renderDrinkThumbHtml(item, 'text-xl') +
+                  renderDrinkThumbHtml(d, 'text-xl') +
                 '</div>' +
-                '<div class="space-y-1">' +
-                  '<div class="font-bold text-slate-900 dark:text-white">' + item.name + '</div>' +
-                  '<div class="flex items-center gap-2">' +
-                    '<label class="text-[10.5px] font-bold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer">' +
-                      (hasImg ? '📷 Đổi ảnh' : '📷 Thêm ảnh thực tế') +
-                      '<input type="file" accept="image/*" onchange="handleExistingDrinkImageUpload(\'' + item.id + '\', event)" class="hidden" />' +
+                '<div class="min-w-0">' +
+                  '<div class="font-extrabold text-slate-900 dark:text-white truncate">' + d.name + '</div>' +
+                  '<div class="flex items-center gap-2 mt-1">' +
+                    '<label class="px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 text-[10.5px] font-bold cursor-pointer">' +
+                      (d.imageUrl ? '🔄 Đổi ảnh' : '📷 Tải ảnh') +
+                      '<input type="file" accept="image/*" onchange="handleExistingDrinkImageUpload(event, \'' + d.id + '\')" class="hidden" />' +
                     '</label>' +
-                    '<button type="button" onclick="openDrinkDetailShowcaseModal(\'' + item.id + '\')" class="text-[10.5px] font-bold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer">✏️ Sửa giới thiệu</button>' +
-                    (hasImg ? '<button type="button" onclick="clearExistingDrinkImage(\'' + item.id + '\')" class="text-[10.5px] text-slate-400 hover:text-red-500 cursor-pointer">Gỡ ảnh</button>' : '') +
+                    '<button type="button" onclick="openDrinkDetailShowcaseModal(\'' + d.id + '\')" class="px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-[10.5px] font-bold cursor-pointer">✏️ Giới thiệu</button>' +
+                    (d.imageUrl
+                      ? '<button type="button" onclick="removeExistingDrinkImage(\'' + d.id + '\')" class="text-[10.5px] font-bold text-red-500 hover:underline cursor-pointer">Xóa ảnh</button>'
+                      : '') +
                   '</div>' +
                 '</div>' +
               '</div>' +
             '</td>' +
-            '<td class="py-2.5 px-3"><input type="number" step="1000" value="' + item.basePrice + '" onchange="updateDrinkField(\'' + item.id + '\', \'basePrice\', this.value)" class="w-20 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold" /></td>' +
-            '<td class="py-2.5 px-3"><input type="number" step="1000" value="' + sizeL + '" onchange="updateDrinkField(\'' + item.id + '\', \'sizeL\', this.value)" class="w-16 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800" /></td>' +
-            '<td class="py-2.5 px-3"><input type="number" step="1000" value="' + sizeXL + '" onchange="updateDrinkField(\'' + item.id + '\', \'sizeXL\', this.value)" class="w-16 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800" /></td>' +
-            '<td class="py-2.5 px-3 text-center"><input type="checkbox" ' + (item.isOutOfStock ? 'checked' : '') + ' onchange="toggleDrinkOutOfStock(\'' + item.id + '\', this.checked)" class="w-4 h-4 cursor-pointer" /></td>' +
-            '<td class="py-2.5 px-3.5 text-right"><button type="button" onclick="deleteDrinkItem(\'' + item.id + '\')" class="text-red-500 font-bold cursor-pointer">Xóa</button></td>' +
+            '<td class="py-2.5 px-3"><input type="number" min="0" step="1000" value="' + d.basePrice + '" onchange="updateDrinkField(\'' + d.id + '\', \'basePrice\', this.value)" class="w-24 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold text-slate-900 dark:text-white" /></td>' +
+            '<td class="py-2.5 px-3"><input type="number" min="0" step="1000" value="' + ((d.sizePrices && d.sizePrices.L) || 0) + '" onchange="updateDrinkField(\'' + d.id + '\', \'sizeL\', this.value)" class="w-20 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white" /></td>' +
+            '<td class="py-2.5 px-3"><input type="number" min="0" step="1000" value="' + ((d.sizePrices && d.sizePrices.XL) || 0) + '" onchange="updateDrinkField(\'' + d.id + '\', \'sizeXL\', this.value)" class="w-20 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white" /></td>' +
+            '<td class="py-2.5 px-3 text-center"><input type="checkbox" ' + (d.isOutOfStock ? 'checked' : '') + ' onchange="updateDrinkField(\'' + d.id + '\', \'isOutOfStock\', this.checked)" class="w-4 h-4 accent-red-600 cursor-pointer" /></td>' +
+            '<td class="py-2.5 px-3.5 text-right"><button type="button" onclick="deleteDrinkItem(\'' + d.id + '\')" class="text-red-500 font-bold hover:underline cursor-pointer">Xóa</button></td>' +
           '</tr>'
         );
       }).join('');
     }
 
-    function updateDrinkField(drinkId, field, rawVal) {
+    function updateDrinkField(drinkId, field, value) {
       if (!isAdminAuthenticated()) return;
-      const drink = state.menuItems.find(function(d) { return d.id === drinkId; });
-      if (!drink) return;
-      const val = Math.max(0, parseInt(rawVal, 10) || 0);
-      drink.sizePrices = { M: 0, L: 5000, XL: 10000, ...(drink.sizePrices || {}) };
-      if (field === 'basePrice') drink.basePrice = val;
-      if (field === 'sizeL') drink.sizePrices.L = val;
-      if (field === 'sizeXL') drink.sizePrices.XL = val;
-      saveAppState();
-      renderCustomerMenu();
-    }
-
-    function toggleDrinkOutOfStock(drinkId, isOut) {
-      if (!isAdminAuthenticated()) return;
-      const drink = state.menuItems.find(function(d) { return d.id === drinkId; });
-      if (!drink) return;
-      drink.isOutOfStock = Boolean(isOut);
+      const d = state.menuItems.find(function(item) { return item.id === drinkId; });
+      if (!d) return;
+      if (field === 'basePrice') d.basePrice = Math.max(0, Number(value || 0));
+      else if (field === 'sizeL') { d.sizePrices = d.sizePrices || { M: 0, L: 0, XL: 0 }; d.sizePrices.L = Math.max(0, Number(value || 0)); }
+      else if (field === 'sizeXL') { d.sizePrices = d.sizePrices || { M: 0, L: 0, XL: 0 }; d.sizePrices.XL = Math.max(0, Number(value || 0)); }
+      else if (field === 'isOutOfStock') d.isOutOfStock = Boolean(value);
       saveAppState();
       renderCustomerMenu();
       renderAdminDrinksTable();
+      showToast('Đã cập nhật món "' + d.name + '"!', 'success');
     }
 
     function deleteDrinkItem(drinkId) {
@@ -5484,124 +5423,49 @@
       event.preventDefault();
       if (!isAdminAuthenticated()) return;
       const name = document.getElementById('newToppingName').value.trim();
-      const price = Math.max(0, parseInt(document.getElementById('newToppingPrice').value, 10) || 0);
+      const price = Math.max(0, Number(document.getElementById('newToppingPrice').value || 0));
       if (!name) return;
       state.toppings.push({ id: 'top_' + Date.now(), name: name, price: price, isOutOfStock: false });
-      document.getElementById('newToppingName').value = '';
       saveAppState();
+      event.target.reset();
       renderAdminToppingsTable();
+      showToast('Đã thêm topping "' + name + '"!', 'success');
     }
 
     function renderAdminToppingsTable() {
       if (!isAdminAuthenticated()) return;
       const tbody = document.getElementById('adminToppingsTableBody');
       if (!tbody) return;
-      tbody.innerHTML = state.toppings.map(function(top) {
+      tbody.innerHTML = state.toppings.map(function(t) {
         return (
           '<tr>' +
-            '<td class="py-2.5 px-3.5 font-bold text-slate-900 dark:text-white">' + top.name + '</td>' +
-            '<td class="py-2.5 px-3"><input type="number" step="1000" value="' + top.price + '" onchange="updateToppingPrice(\'' + top.id + '\', this.value)" class="w-20 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold" /></td>' +
-            '<td class="py-2.5 px-3 text-center"><input type="checkbox" ' + (top.isOutOfStock ? 'checked' : '') + ' onchange="toggleToppingOutOfStock(\'' + top.id + '\', this.checked)" class="w-4 h-4 cursor-pointer" /></td>' +
-            '<td class="py-2.5 px-3.5 text-right"><button type="button" onclick="deleteToppingItem(\'' + top.id + '\')" class="text-red-500 font-bold cursor-pointer">Xóa</button></td>' +
+            '<td class="py-2.5 px-3.5 font-bold text-slate-900 dark:text-white">' + t.name + '</td>' +
+            '<td class="py-2.5 px-3"><input type="number" min="0" step="1000" value="' + t.price + '" onchange="updateToppingField(\'' + t.id + '\', \'price\', this.value)" class="w-24 px-2 py-1 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold text-slate-900 dark:text-white" /></td>' +
+            '<td class="py-2.5 px-3 text-center"><input type="checkbox" ' + (t.isOutOfStock ? 'checked' : '') + ' onchange="updateToppingField(\'' + t.id + '\', \'isOutOfStock\', this.checked)" class="w-4 h-4 accent-red-600 cursor-pointer" /></td>' +
+            '<td class="py-2.5 px-3.5 text-right"><button type="button" onclick="deleteToppingItem(\'' + t.id + '\')" class="text-red-500 font-bold hover:underline cursor-pointer">Xóa</button></td>' +
           '</tr>'
         );
       }).join('');
     }
 
-    function updateToppingPrice(id, val) {
+    function updateToppingField(topId, field, value) {
       if (!isAdminAuthenticated()) return;
-      const top = state.toppings.find(function(t) { return t.id === id; });
-      if (!top) return;
-      top.price = Math.max(0, parseInt(val, 10) || 0);
-      saveAppState();
-    }
-
-    function toggleToppingOutOfStock(id, isOut) {
-      if (!isAdminAuthenticated()) return;
-      const top = state.toppings.find(function(t) { return t.id === id; });
-      if (!top) return;
-      top.isOutOfStock = Boolean(isOut);
+      const t = state.toppings.find(function(item) { return item.id === topId; });
+      if (!t) return;
+      if (field === 'price') t.price = Math.max(0, Number(value || 0));
+      else if (field === 'isOutOfStock') t.isOutOfStock = Boolean(value);
       saveAppState();
       renderAdminToppingsTable();
     }
 
-    function deleteToppingItem(id) {
+    function deleteToppingItem(topId) {
       if (!isAdminAuthenticated()) return;
-      state.toppings = state.toppings.filter(function(t) { return t.id !== id; });
+      state.toppings = state.toppings.filter(function(t) { return t.id !== topId; });
       saveAppState();
       renderAdminToppingsTable();
     }
 
-    function setupRealtimeCloudSync() {
-      let lastSyncedData = localStorage.getItem(STORAGE_KEY) || '';
-      let isPulling = false;
-
-      function refreshAllScreens() {
-        try {
-          loadAppState();
-          applyAdminVisibility();
-          syncShopSettingsUI();
-          renderCustomerMenu();
-          renderMemberRegistrationCard();
-          renderMemberLookupResult();
-          renderMemberTierBenefitsBoard();
-          renderCustomerOrdersView();
-          renderOrdersAdminView();
-          renderAdminMembersView();
-          renderAdminDrinksTable();
-          renderAdminToppingsTable();
-          restoreAdminDraftValues();
-          updateCartUI();
-          checkForNewCustomerOrders();
-        } catch (e) {}
-      }
-
-      async function syncFromFirebase() {
-        if (isPulling) return;
-        try {
-          const response = await fetch(CLOUD_URL);
-          const remoteData = await response.json();
-          if (remoteData && typeof remoteData === 'object') {
-            const remoteStr = JSON.stringify(remoteData);
-            if (remoteStr !== lastSyncedData) {
-              isPulling = true;
-              localStorage.setItem(STORAGE_KEY, remoteStr);
-              lastSyncedData = remoteStr;
-              refreshAllScreens();
-              isPulling = false;
-            }
-          }
-        } catch (err) {
-          isPulling = false;
-        }
-      }
-
-      async function syncToFirebase() {
-        if (isPulling) return;
-        const localStr = localStorage.getItem(STORAGE_KEY);
-        if (localStr && localStr !== lastSyncedData) {
-          lastSyncedData = localStr;
-          try {
-            await fetch(CLOUD_URL, {
-              method: 'PUT',
-              headers: { 'Content-Type': 'application/json' },
-              body: localStr
-            });
-          } catch (err) {}
-        }
-      }
-
-      setTimeout(async function() {
-        await syncFromFirebase();
-        await syncToFirebase();
-        setInterval(function() {
-          syncToFirebase();
-          syncFromFirebase();
-        }, 1500);
-      }, 1000);
-    }
-
-    window.addEventListener('DOMContentLoaded', function() {
+    document.addEventListener('DOMContentLoaded', function() {
       loadAppState();
       applyAdminVisibility();
       syncShopSettingsUI();
@@ -5610,16 +5474,219 @@
       renderMemberLookupResult();
       renderMemberTierBenefitsBoard();
       renderCustomerOrdersView();
-      renderOrdersAdminView();
-      renderAdminMembersView();
-      renderAdminDrinksTable();
-      renderAdminToppingsTable();
       updateCartUI();
       restoreCustomerSessionOnStartup();
       checkForNewCustomerOrders();
-      setupRealtimeCloudSync();
-      setInterval(updateLiveStaffTimers, 1000);
+
+      document.addEventListener('input', function(e) {
+        if (isAdminAuthenticated() && e.target && e.target.id) {
+          saveAdminDraftValues();
+        }
+      });
+
+      setInterval(function() {
+        const staffAcc = getActiveStaffAccount();
+        if (staffAcc && staffAcc.isOnline) {
+          staffAcc.lastSeenAt = new Date().toISOString();
+          saveAppState();
+        }
+        if (isAdminAuthenticated() && state.activeView === 'membersAdmin') {
+          renderAdminStaffAccounts();
+        }
+      }, 15000);
     });
+  </script>
+
+  <!-- ===================================================================== -->
+  <!-- 12. KẾT NỐI ĐỒNG BỘ REALTIME FIREBASE CHO TẤT CẢ THIẾT BỊ              -->
+  <!-- ===================================================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    // Khai báo lại các hằng số khóa lưu trữ trong phạm vi ES module (vì const ở script thường không gắn vào window)
+    const STORAGE_KEY = 'drink_ko_tea_clean_v5';
+    const CUSTOMER_SESSION_KEY = 'drink_ko_tea_customer_session_v1';
+    const STAFF_SESSION_KEY = 'drink_ko_tea_staff_session_v1';
+    const CLOUD_URL = "https://webkhachdathang-default-rtdb.asia-southeast1.firebasedatabase.app/drink_ko_tea_clean_v5.json";
+
+    const firebaseConfig = {
+      databaseURL: "https://webkhachdathang-default-rtdb.asia-southeast1.firebasedatabase.app"
+    };
+
+    try {
+      const app = initializeApp(firebaseConfig);
+      const db = getDatabase(app);
+      const rootRef = ref(db, "drink_ko_tea_clean_v5");
+
+      let isApplyingRemoteUpdate = false;
+      let hasInitialCloudSnapshot = false;
+
+      onValue(rootRef, function(snapshot) {
+        const data = snapshot.val();
+        if (!data) {
+          hasInitialCloudSnapshot = true;
+          pushLocalStateToFirebase();
+          return;
+        }
+
+        isApplyingRemoteUpdate = true;
+        try {
+          const currentLocalRaw = localStorage.getItem(STORAGE_KEY) || "{}";
+          const parsedLocal = JSON.parse(currentLocalRaw);
+
+          const mergedState = {
+            menuItems: Array.isArray(data.menuItems) && data.menuItems.length > 0 ? data.menuItems : (parsedLocal.menuItems || []),
+            toppings: Array.isArray(data.toppings) && data.toppings.length > 0 ? data.toppings : (parsedLocal.toppings || []),
+            shopSettings: data.shopSettings ? { ...(parsedLocal.shopSettings || {}), ...data.shopSettings } : (parsedLocal.shopSettings || {}),
+            shopUpdates: Array.isArray(data.shopUpdates) ? data.shopUpdates : (parsedLocal.shopUpdates || []),
+            tierPerks: data.tierPerks && typeof data.tierPerks === "object" ? { ...(parsedLocal.tierPerks || {}), ...data.tierPerks } : (parsedLocal.tierPerks || {}),
+            staffAccounts: Array.isArray(data.staffAccounts) && data.staffAccounts.length === 2 ? data.staffAccounts : (parsedLocal.staffAccounts || []),
+            orders: Array.isArray(data.orders) ? data.orders : [],
+            members: Array.isArray(data.members) ? data.members : [],
+            customerAccounts: Array.isArray(data.customerAccounts) ? data.customerAccounts : [],
+            shopCancelReasons: Array.isArray(data.shopCancelReasons) && data.shopCancelReasons.length > 0 ? data.shopCancelReasons : (parsedLocal.shopCancelReasons || [])
+          };
+
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(mergedState));
+          if (typeof window.loadAppState === "function") window.loadAppState();
+          if (typeof window.syncShopSettingsUI === "function") window.syncShopSettingsUI();
+          if (typeof window.renderCustomerMenu === "function") window.renderCustomerMenu();
+          if (typeof window.renderMemberRegistrationCard === "function") window.renderMemberRegistrationCard();
+          if (typeof window.renderMemberLookupResult === "function") window.renderMemberLookupResult();
+          if (typeof window.renderMemberTierBenefitsBoard === "function") window.renderMemberTierBenefitsBoard();
+          if (typeof window.renderCustomerOrdersView === "function") window.renderCustomerOrdersView();
+          if (typeof window.updateHeaderAccountUI === "function") window.updateHeaderAccountUI();
+          if (typeof window.updateCartUI === "function") window.updateCartUI();
+
+          if (typeof window.canManageShopOrders === "function" && window.canManageShopOrders()) {
+            if (typeof window.renderOrdersAdminView === "function") window.renderOrdersAdminView();
+            if (hasInitialCloudSnapshot) {
+              if (typeof window.checkForNewCustomerOrders === "function") window.checkForNewCustomerOrders();
+            } else if (window.state && Array.isArray(window.state.orders)) {
+              const initPending = window.state.orders.filter(function(o) { return o.status === 'pending'; });
+              window.state.knownPendingOrderIds = new Set(initPending.map(function(o) { return o.id; }));
+            }
+          }
+          if (typeof window.isAdminAuthenticated === "function" && window.isAdminAuthenticated()) {
+            if (typeof window.renderAdminMembersView === "function") window.renderAdminMembersView();
+            const activeTag = document.activeElement ? document.activeElement.tagName : '';
+            if (!['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag)) {
+              if (typeof window.renderAdminDrinksTable === "function") window.renderAdminDrinksTable();
+              if (typeof window.renderAdminToppingsTable === "function") window.renderAdminToppingsTable();
+            }
+            if (typeof window.restoreAdminDraftValues === "function") window.restoreAdminDraftValues();
+          }
+        } catch (err) {
+          console.error("Lỗi đồng bộ dữ liệu:", err);
+        } finally {
+          hasInitialCloudSnapshot = true;
+          isApplyingRemoteUpdate = false;
+        }
+      });
+
+      function pushLocalStateToFirebase() {
+        if (isApplyingRemoteUpdate) return;
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const payload = JSON.parse(raw);
+          payload._lastUpdatedAt = Date.now();
+          set(rootRef, payload).catch(function(err) {
+            console.warn("Lỗi đẩy dữ liệu lên Firebase:", err);
+          });
+        } catch (e) {}
+      }
+
+      const originalSaveAppState = window.saveAppState;
+      window.saveAppState = function() {
+        if (typeof originalSaveAppState === "function") {
+          originalSaveAppState();
+        }
+        if (hasInitialCloudSnapshot && !isApplyingRemoteUpdate) {
+          pushLocalStateToFirebase();
+        }
+      };
+
+      const originalSetItem = localStorage.setItem.bind(localStorage);
+      localStorage.setItem = function(key, val) {
+        originalSetItem(key, val);
+        if (key === STORAGE_KEY && hasInitialCloudSnapshot && !isApplyingRemoteUpdate) {
+          pushLocalStateToFirebase();
+        }
+      };
+
+      window.addEventListener("beforeunload", function() {
+        try {
+          const staffId = localStorage.getItem(STAFF_SESSION_KEY);
+          if (staffId) {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+              const data = JSON.parse(raw);
+              if (Array.isArray(data.staffAccounts)) {
+                const st = data.staffAccounts.find(function(s) { return s.id === staffId; });
+                if (st && st.isOnline) {
+                  const nowIso = new Date().toISOString();
+                  const startTs = st.lastLoginAt ? new Date(st.lastLoginAt).getTime() : NaN;
+                  const endTs = new Date(nowIso).getTime();
+                  if (!isNaN(startTs) && endTs > startTs) {
+                    const durationMs = endTs - startTs;
+                    const actionsCount = Number(st.activeShiftActionsCount || 0);
+                    st.workSessions = Array.isArray(st.workSessions) ? st.workSessions : [];
+                    st.workSessions.unshift({
+                      id: 'ws_' + endTs,
+                      startAt: st.lastLoginAt,
+                      endAt: nowIso,
+                      durationMs: durationMs,
+                      approvedDurationMs: durationMs,
+                      actionsCount: actionsCount,
+                      fraudFlags: typeof window.evaluateAntiFraudFlags === "function"
+                        ? window.evaluateAntiFraudFlags(durationMs, actionsCount, st.lastLoginAt, st.lastActivityAt)
+                        : [],
+                      status: 'pending',
+                      reviewedBy: '',
+                      reviewedAt: null,
+                      reviewNote: ''
+                    });
+                  }
+                  st.isOnline = false;
+                  st.lastSeenAt = nowIso;
+                  st.lastLoginAt = null;
+                  st.activeShiftActionsCount = 0;
+                  originalSetItem(STORAGE_KEY, JSON.stringify(data));
+                  fetch(CLOUD_URL, {
+                    method: "PUT",
+                    body: JSON.stringify(data),
+                    keepalive: true
+                  });
+                }
+              }
+            }
+          }
+
+          const custId = localStorage.getItem(CUSTOMER_SESSION_KEY);
+          if (!custId) return;
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const data = JSON.parse(raw);
+          if (Array.isArray(data.customerAccounts)) {
+            const acc = data.customerAccounts.find(function(c) { return c.id === custId; });
+            if (acc) {
+              acc.isOnline = false;
+              acc.lastSeenAt = new Date().toISOString();
+              originalSetItem(STORAGE_KEY, JSON.stringify(data));
+              fetch(CLOUD_URL, {
+                method: "PUT",
+                body: JSON.stringify(data),
+                keepalive: true
+              });
+            }
+          }
+        } catch (e) {}
+      });
+    } catch (initErr) {
+      console.error("Không thể kết nối Firebase Realtime:", initErr);
+    }
   </script>
 </body>
 </html>
